@@ -25,6 +25,8 @@ export default function AdminToolsPage() {
   const [boxId, setBoxId] = useState("");
   const [lifeLimit, setLifeLimit] = useState("200");
   const [error, setError] = useState("");
+  // 一覧を一度でも受け取ったか（読み込み中に「登録されていません」と出さないため）
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     load();
@@ -33,6 +35,7 @@ export default function AdminToolsPage() {
   const load = async () => {
     const response = await fetch("/api/admin/tools");
     const data = await response.json();
+    setLoaded(true);
 
     if (!response.ok) {
       setError(data.message ?? "読み込みに失敗しました。");
@@ -244,8 +247,15 @@ export default function AdminToolsPage() {
         ))}
 
         {tools.length === 0 && (
-          <p className="panel-body text-muted text-center text-sm">
-            工具が登録されていません。
+          <p className="panel-body text-muted flex items-center justify-center gap-2 text-sm">
+            {loaded ? (
+              "工具が登録されていません。"
+            ) : (
+              <>
+                <span className="spinner" />
+                読み込み中...
+              </>
+            )}
           </p>
         )}
       </section>

@@ -33,6 +33,8 @@ export default function Home() {
 
   const [tools, setTools] = useState<(Tool & { quantity: number })[]>([]);
   const [myRentals, setMyRentals] = useState<MyRental[]>([]);
+  // 工具一覧を一度でも受け取ったか（読み込み中に「ありません」と出さないため）
+  const [toolsLoaded, setToolsLoaded] = useState(false);
   const [unlockMessage, setUnlockMessage] = useState("");
 
   useEffect(() => {
@@ -50,6 +52,7 @@ export default function Home() {
     const data: Tool[] = await response.json();
 
     setTools(data.map((tool) => ({ ...tool, quantity: 0 })));
+    setToolsLoaded(true);
   };
 
   const loadMyRentals = async () => {
@@ -223,7 +226,6 @@ export default function Home() {
             管理者
           </Link>
         </div>
-
       </main>
     );
   }
@@ -331,8 +333,15 @@ export default function Home() {
             ))}
 
             {tools.length === 0 && (
-              <div className="card card-pad text-muted col-span-full text-center">
-                貸出できる工具がありません。
+              <div className="card card-pad text-muted col-span-full flex items-center justify-center gap-2">
+                {toolsLoaded ? (
+                  "貸出できる工具がありません。"
+                ) : (
+                  <>
+                    <span className="spinner" />
+                    読み込み中...
+                  </>
+                )}
               </div>
             )}
           </div>

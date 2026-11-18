@@ -16,6 +16,8 @@ interface User {
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [qrCodes, setQrCodes] = useState<Record<number, string>>({});
+  // 一覧を一度でも受け取ったか（読み込み中に「登録されていません」と出さないため）
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     loadUsers();
@@ -26,6 +28,7 @@ export default function UsersPage() {
     const data = await response.json();
 
     setUsers(data);
+    setLoaded(true);
 
     const qrMap: Record<number, string> = {};
 
@@ -94,8 +97,15 @@ export default function UsersPage() {
         ))}
 
         {users.length === 0 && (
-          <div className="card card-pad text-muted col-span-full text-center">
-            社員が登録されていません。
+          <div className="card card-pad text-muted col-span-full flex items-center justify-center gap-2">
+            {loaded ? (
+              "社員が登録されていません。"
+            ) : (
+              <>
+                <span className="spinner" />
+                読み込み中...
+              </>
+            )}
           </div>
         )}
       </div>

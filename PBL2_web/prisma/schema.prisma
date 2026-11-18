@@ -65,7 +65,8 @@ model AuditLog {
 }
 
 model DrawerState {
-  boxId      Int      @id
-  isOpen     Boolean  @default(false)
-  lastSeenAt DateTime @default(now())
+  boxId      Int       @id
+  isOpen     Boolean   @default(false)
+  lastSeenAt DateTime  @default(now())
+  openedAt   DateTime? // 開いた時刻（閉まっている間は null）。開きっぱなしの検知に使う
 }

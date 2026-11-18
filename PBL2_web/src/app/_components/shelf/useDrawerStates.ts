@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 
 interface DrawerStatus {
   states: Record<number, boolean>;
+  // 開いた時刻（ISO文字列）。閉まっている引き出しは null
+  openedAt: Record<number, string | null>;
   online: boolean;
   loaded: boolean;
 }
@@ -11,6 +13,7 @@ interface DrawerStatus {
 export function useDrawerStates(intervalMs = 1500): DrawerStatus {
   const [status, setStatus] = useState<DrawerStatus>({
     states: {},
+    openedAt: {},
     online: false,
     loaded: false,
   });
@@ -29,11 +32,13 @@ export function useDrawerStates(intervalMs = 1500): DrawerStatus {
         if (cancelled) return;
 
         const states: Record<number, boolean> = {};
+        const openedAt: Record<number, string | null> = {};
         for (const drawer of data.drawers) {
           states[drawer.boxId] = drawer.isOpen;
+          openedAt[drawer.boxId] = drawer.openedAt ?? null;
         }
 
-        setStatus({ states, online: data.online, loaded: true });
+        setStatus({ states, openedAt, online: data.online, loaded: true });
       } catch {
         if (!cancelled) {
           setStatus((prev) => ({ ...prev, online: false }));

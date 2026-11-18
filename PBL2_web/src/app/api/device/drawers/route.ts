@@ -46,14 +46,32 @@ export async function POST(request: NextRequest) {
 
   const now = new Date();
 
+  // 「閉 → 開」に変わった瞬間だけ開いた時刻を記録する。開いたままなら元の時刻を残し、閉じたら消す
+  const previous = await prisma.drawerState.findMany({
+    where: { boxId: { in: entries.map((entry) => entry.boxId) } },
+  });
+  const previousById = new Map(previous.map((row) => [row.boxId, row]));
+
   await prisma.$transaction(
-    entries.map((entry) =>
-      prisma.drawerState.upsert({
+    entries.map((entry) => {
+      const before = previousById.get(entry.boxId);
+      const openedAt = !entry.isOpen
+        ? null
+        : before?.isOpen && before.openedAt
+          ? before.openedAt
+          : now;
+
+      return prisma.drawerState.upsert({
         where: { boxId: entry.boxId },
-        create: { boxId: entry.boxId, isOpen: entry.isOpen, lastSeenAt: now },
-        update: { isOpen: entry.isOpen, lastSeenAt: now },
-      }),
-    ),
+        create: {
+          boxId: entry.boxId,
+          isOpen: entry.isOpen,
+          lastSeenAt: now,
+          openedAt,
+        },
+        update: { isOpen: entry.isOpen, lastSeenAt: now, openedAt },
+      });
+    }),
   );
 
   return NextResponse.json({ success: true });

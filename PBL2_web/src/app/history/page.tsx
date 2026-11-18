@@ -19,6 +19,8 @@ interface RentalWithRelations {
 export default function HistoryPage() {
   const [rentals, setRentals] = useState<RentalWithRelations[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+  // 履歴を一度でも受け取ったか（読み込み中に「ありません」と出さないため）
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     load();
@@ -29,6 +31,7 @@ export default function HistoryPage() {
     const response = await fetch("/api/rentals");
     const data = await response.json();
     setRentals(data);
+    setLoaded(true);
   };
 
   const checkAdmin = async () => {
@@ -157,7 +160,14 @@ export default function HistoryPage() {
                   colSpan={isAdmin ? 6 : 5}
                   className="text-muted py-12 text-center"
                 >
-                  貸出履歴がありません。
+                  {loaded ? (
+                    "貸出履歴がありません。"
+                  ) : (
+                    <span className="inline-flex items-center gap-2">
+                      <span className="spinner" />
+                      読み込み中...
+                    </span>
+                  )}
                 </td>
               </tr>
             )}
