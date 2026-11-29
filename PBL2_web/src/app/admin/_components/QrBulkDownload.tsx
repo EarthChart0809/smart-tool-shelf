@@ -3,6 +3,7 @@
 import { useState } from "react";
 import QRCode from "qrcode";
 import JSZip from "jszip";
+import { useT } from "@/lib/i18n/client";
 
 interface User {
   id: number;
@@ -11,12 +12,13 @@ interface User {
 }
 
 export default function QrBulkDownload({ users }: { users: User[] }) {
+  const t = useT();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
   const handleDownload = async () => {
     if (users.length === 0) {
-      setError("登録されている社員がいません。");
+      setError(t("users.noRegisteredQr"));
       return;
     }
 
@@ -48,13 +50,13 @@ export default function QrBulkDownload({ users }: { users: User[] }) {
 
       const link = document.createElement("a");
       link.href = url;
-      link.download = "社員QRコード.zip";
+      link.download = t("users.qrZipFileName");
       link.click();
 
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error(err);
-      setError("QRコードの生成に失敗しました。");
+      setError(t("users.qrGenerationFailed"));
     } finally {
       setLoading(false);
     }
@@ -68,8 +70,8 @@ export default function QrBulkDownload({ users }: { users: User[] }) {
         className="rounded bg-green-700 px-4 py-2 text-sm text-white disabled:opacity-50"
       >
         {loading
-          ? "生成中..."
-          : `QRコードを一括ダウンロード(${users.length}件)`}
+          ? t("users.qrGenerating")
+          : t("users.qrBulkDownload", { count: users.length })}
       </button>
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}

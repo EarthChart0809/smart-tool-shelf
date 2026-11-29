@@ -49,6 +49,7 @@ model UserProfile {
   name      String   @default("管理者")
   role      String   @default("ADMIN")
   passwordSet  Boolean  @default(false)
+  language    String   @default("ja")
   createdAt DateTime @default(now())
 }
 

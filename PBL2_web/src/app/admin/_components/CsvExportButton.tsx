@@ -5,11 +5,15 @@ import { useState } from "react";
 interface Props {
   endpoint: string;
   label?: string;
+  exportingLabel?: string;
+  errorLabel?: string;
 }
 
 export default function CsvExportButton({
   endpoint,
   label = "CSVで出力",
+  exportingLabel = "出力中...",
+  errorLabel = "エクスポートに失敗しました。",
 }: Props) {
   const [exporting, setExporting] = useState(false);
   const [error, setError] = useState("");
@@ -22,7 +26,7 @@ export default function CsvExportButton({
       const response = await fetch(endpoint);
 
       if (!response.ok) {
-        setError("エクスポートに失敗しました。");
+        setError(errorLabel);
         return;
       }
 
@@ -40,7 +44,7 @@ export default function CsvExportButton({
 
       URL.revokeObjectURL(url);
     } catch {
-      setError("エクスポートに失敗しました。");
+      setError(errorLabel);
     } finally {
       setExporting(false);
     }
@@ -53,7 +57,7 @@ export default function CsvExportButton({
         disabled={exporting}
         className="rounded bg-gray-700 px-4 py-2 text-sm text-white disabled:opacity-50"
       >
-        {exporting ? "出力中..." : label}
+        {exporting ? exportingLabel : label}
       </button>
 
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}

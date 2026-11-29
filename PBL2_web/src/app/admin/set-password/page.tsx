@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/lib/i18n/client";
 
 export default function SetPasswordPage() {
   const router = useRouter();
   const supabase = createClient();
+  const t = useT();
 
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
@@ -61,12 +63,12 @@ export default function SetPasswordPage() {
     setError("");
 
     if (password.length < 8) {
-      setError("パスワードは8文字以上にしてください。");
+      setError(t("setPassword.tooShort"));
       return;
     }
 
     if (password !== confirm) {
-      setError("パスワードが一致しません。");
+      setError(t("setPassword.mismatch"));
       return;
     }
 
@@ -103,15 +105,15 @@ export default function SetPasswordPage() {
 
   return (
     <main className="mx-auto max-w-md p-8">
-      <h1 className="mb-2 text-3xl font-bold">パスワード設定</h1>
+      <h1 className="mb-2 text-3xl font-bold">{t("setPassword.title")}</h1>
       <p className="mb-8 text-sm text-gray-500">
-        管理者として招待されました。ログインに使うパスワードを設定してください。
+        {t("setPassword.description")}
       </p>
 
       <div className="space-y-5">
         <input
           className="w-full rounded border p-3"
-          placeholder="新しいパスワード(8文字以上)"
+          placeholder={t("setPassword.newPassword")}
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -119,7 +121,7 @@ export default function SetPasswordPage() {
 
         <input
           className="w-full rounded border p-3"
-          placeholder="パスワード(確認)"
+          placeholder={t("setPassword.confirmPassword")}
           type="password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
@@ -131,7 +133,7 @@ export default function SetPasswordPage() {
           onClick={handleSubmit}
           className="w-full rounded bg-blue-700 py-3 text-white"
         >
-          設定して開始する
+          {t("setPassword.submit")}
         </button>
       </div>
     </main>
