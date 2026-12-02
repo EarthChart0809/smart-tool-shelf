@@ -15,25 +15,27 @@ import {
   faUsers,
   faUserShield,
 } from "@fortawesome/free-solid-svg-icons";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * 管理画面のサイドバーメニュー（見た目専用のコンポーネント）
  * 今開いているページの項目を強調する。
  */
 const NAV_ITEMS = [
-  { href: "/admin/dashboard", label: "ダッシュボード", icon: faHouse },
-  { href: "/admin/shelf", label: "工具棚", icon: faCube },
-  { href: "/admin/tools", label: "工具管理", icon: faToolbox },
-  { href: "/admin/users", label: "利用者", icon: faUsers },
-  { href: "/admin/history", label: "貸出履歴", icon: faClockRotateLeft },
-  { href: "/admin/users/print", label: "QR管理", icon: faQrcode },
-  { href: "/admin/audit-log", label: "操作ログ", icon: faClipboardList },
-  { href: "/admin/admins", label: "管理者", icon: faUserShield },
-  { href: "/admin/profile", label: "設定", icon: faGear },
-];
+  { href: "/admin/dashboard", labelKey: "nav.dashboard", icon: faHouse },
+  { href: "/admin/shelf", labelKey: "nav.shelf", icon: faCube },
+  { href: "/admin/tools", labelKey: "nav.tools", icon: faToolbox },
+  { href: "/admin/users", labelKey: "nav.users", icon: faUsers },
+  { href: "/admin/history", labelKey: "nav.history", icon: faClockRotateLeft },
+  { href: "/admin/users/print", labelKey: "nav.qr", icon: faQrcode },
+  { href: "/admin/audit-log", labelKey: "nav.auditLog", icon: faClipboardList },
+  { href: "/admin/admins", labelKey: "nav.admins", icon: faUserShield },
+  { href: "/admin/profile", labelKey: "nav.settings", icon: faGear },
+] as const;
 
 export default function AdminNav() {
   const pathname = usePathname();
+  const t = useT();
 
   // 「/admin/users」と「/admin/users/print」のように前方一致が重なるので、
   // いちばん長く一致した項目だけを選択中にする
@@ -54,7 +56,7 @@ export default function AdminNav() {
             className={`admin-nav-link ${item.href === activeHref ? "admin-nav-link-active" : ""}`}
           >
             <FontAwesomeIcon icon={item.icon} className="w-4" />
-            {item.label}
+            {t(item.labelKey)}
           </Link>
         ))}
       </div>
@@ -66,12 +68,12 @@ export default function AdminNav() {
           <span className="flex min-w-0 items-center gap-2.5">
             {active && <FontAwesomeIcon icon={active.icon} className="w-4" />}
             <span className="truncate font-bold">
-              {active?.label ?? "メニュー"}
+              {active ? t(active.labelKey) : t("nav.menu")}
             </span>
           </span>
           <span className="flex flex-none items-center gap-1.5 text-xs text-white/70">
             <FontAwesomeIcon icon={faBars} />
-            メニュー
+            {t("nav.menu")}
           </span>
         </summary>
 
@@ -83,7 +85,7 @@ export default function AdminNav() {
               className={`admin-nav-tile ${item.href === activeHref ? "admin-nav-tile-active" : ""}`}
             >
               <FontAwesomeIcon icon={item.icon} className="text-lg" />
-              {item.label}
+              {t(item.labelKey)}
             </Link>
           ))}
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import CsvExportButton from "@/app/admin/_components/CsvExportButton";
 import { useApiError, useT } from "@/lib/i18n/client";
 
@@ -24,6 +24,7 @@ export default function CsvUploader({
   const t = useT();
   const apiError = useApiError();
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputId = useId();
 
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{
@@ -100,17 +101,29 @@ export default function CsvUploader({
 
       <p className="mb-3 text-sm text-gray-500">{description}</p>
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".csv,text/csv"
-        disabled={loading}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) handleFile(file);
-        }}
-        className="text-sm"
-      />
+      <div>
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={loading}
+          aria-controls={fileInputId}
+          className="btn btn-outline btn-sm"
+        >
+          {t("csvUploader.chooseFile")}
+        </button>
+        <input
+          id={fileInputId}
+          ref={inputRef}
+          type="file"
+          accept=".csv,text/csv"
+          disabled={loading}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleFile(file);
+          }}
+          className="hidden"
+        />
+      </div>
 
       {loading && (
         <p className="mt-3 text-sm text-gray-500">

@@ -13,10 +13,12 @@ export default async function AdminLayout({
 
   return (
     // lang を付けると、タイ語のフォント選択や改行位置が適切になる
-    <div lang={locale}>
+    <div lang={locale} className="admin-shell">
       <I18nProvider locale={locale} messages={messages}>
         <AdminHeader locale={locale} />
-        <div>{children}</div>
+        <div className="admin-main">
+          {children}
+        </div>
       </I18nProvider>
     </div>
   );
