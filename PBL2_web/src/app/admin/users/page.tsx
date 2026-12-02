@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import QrBulkDownload from "@/app/admin/_components/QrBulkDownload";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faPrint, faUserPlus } from "@fortawesome/free-solid-svg-icons";
+import { useT } from "@/lib/i18n/client";
 
 interface User {
   id: number;
@@ -14,6 +15,7 @@ interface User {
 }
 
 export default function UsersPage() {
+  const t = useT();
   const [users, setUsers] = useState<User[]>([]);
   const [qrCodes, setQrCodes] = useState<Record<number, string>>({});
   // 一覧を一度でも受け取ったか（読み込み中に「登録されていません」と出さないため）
@@ -43,18 +45,18 @@ export default function UsersPage() {
     <main className="container-app max-w-5xl py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="page-title">社員管理</h1>
-          <p className="page-desc">登録済みの社員とログイン用QRコードです。</p>
+          <h1 className="page-title">{t("users.title")}</h1>
+          <p className="page-desc">{t("users.description")}</p>
         </div>
         <Link href="/admin/users/new" className="btn btn-primary">
           <FontAwesomeIcon icon={faUserPlus} />
-          社員を登録
+          {t("users.register")}
         </Link>
       </div>
 
       <section className="panel mt-6">
         <div className="panel-head">
-          <h2 className="section-title">QRコードの一括出力</h2>
+          <h2 className="section-title">{t("users.qrBulkExportTitle")}</h2>
         </div>
         <div className="panel-body flex flex-wrap items-start gap-3">
           <div className="skin">
@@ -62,13 +64,13 @@ export default function UsersPage() {
           </div>
           <Link href="/admin/users/print" className="btn btn-outline btn-sm">
             <FontAwesomeIcon icon={faPrint} />
-            印刷用ページを開く
+            {t("users.openPrintPage")}
           </Link>
         </div>
       </section>
 
       <h2 className="section-title mt-8 mb-3">
-        社員一覧
+        {t("users.listTitle")}
         <span className="count">{users.length}</span>
       </h2>
 
@@ -88,7 +90,7 @@ export default function UsersPage() {
               <div className="mt-3 flex justify-center">
                 <img
                   src={qrCodes[user.id]}
-                  alt={`${user.name} のQRコード`}
+                  alt={t("users.qrCodeAlt", { name: user.name })}
                   className="h-36 w-36"
                 />
               </div>
@@ -99,11 +101,11 @@ export default function UsersPage() {
         {users.length === 0 && (
           <div className="card card-pad text-muted col-span-full flex items-center justify-center gap-2">
             {loaded ? (
-              "社員が登録されていません。"
+              t("users.empty")
             ) : (
               <>
                 <span className="spinner" />
-                読み込み中...
+                {t("common.loading")}
               </>
             )}
           </div>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import CsvExportButton from "@/app/admin/_components/CsvExportButton";
+import { useApiError, useT } from "@/lib/i18n/client";
 
 interface Props {
   importEndpoint: string;
@@ -20,7 +21,10 @@ export default function CsvUploader({
   description,
   onComplete,
 }: Props) {
+  const t = useT();
+  const apiError = useApiError();
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputId = useId();
 
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<{
@@ -46,14 +50,14 @@ export default function CsvUploader({
       const data = await response.json();
 
       if (!data.success) {
-        setError(data.message ?? "登録に失敗しました。");
+        setError(apiError(response.status, data));
         return;
       }
 
       setResult({ createdCount: data.createdCount, errors: data.errors });
       onComplete();
     } catch {
-      setError("ファイルの読み込みに失敗しました。");
+      setError(t("csvUploader.fileReadFailed"));
     } finally {
       setLoading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -76,51 +80,73 @@ export default function CsvUploader({
   return (
     <div className="mb-8 rounded-lg border bg-white p-5 shadow">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-bold">CSV一括登録・出力</h2>
+        <h2 className="font-bold">{t("csvUploader.title")}</h2>
 
         <div className="flex items-center gap-3">
           <button
             onClick={downloadTemplate}
             className="text-sm text-blue-700 underline"
           >
-            テンプレートをダウンロード
+            {t("csvUploader.downloadTemplate")}
           </button>
 
           <CsvExportButton
             endpoint={exportEndpoint}
-            label="現在のデータをCSVで出力"
+            label={t("csvUploader.exportCurrent")}
+            exportingLabel={t("csvUploader.exporting")}
+            errorLabel={t("csvUploader.exportFailed")}
           />
         </div>
       </div>
 
       <p className="mb-3 text-sm text-gray-500">{description}</p>
 
-      <input
-        ref={inputRef}
-        type="file"
-        accept=".csv,text/csv"
-        disabled={loading}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) handleFile(file);
-        }}
-        className="text-sm"
-      />
+      <div>
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={loading}
+          aria-controls={fileInputId}
+          className="btn btn-outline btn-sm"
+        >
+          {t("csvUploader.chooseFile")}
+        </button>
+        <input
+          id={fileInputId}
+          ref={inputRef}
+          type="file"
+          accept=".csv,text/csv"
+          disabled={loading}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleFile(file);
+          }}
+          className="hidden"
+        />
+      </div>
 
-      {loading && <p className="mt-3 text-sm text-gray-500">登録中...</p>}
+      {loading && (
+        <p className="mt-3 text-sm text-gray-500">
+          {t("csvUploader.importing")}
+        </p>
+      )}
 
       {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
 
       {result && (
         <div className="mt-3 text-sm">
           <p className="text-green-700">
-            {result.createdCount}件を登録しました。
+            {t("csvUploader.registeredCount", {
+              count: result.createdCount,
+            })}
           </p>
 
           {result.errors.length > 0 && (
             <div className="mt-2 rounded bg-orange-50 p-3">
               <p className="mb-1 font-bold text-orange-700">
-                スキップした行({result.errors.length}件)
+                {t("csvUploader.skippedRows", {
+                  count: result.errors.length,
+                })}
               </p>
               <ul className="space-y-1 text-orange-800">
                 {result.errors.map((message, index) => (

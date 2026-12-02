@@ -16,21 +16,28 @@ export async function POST(request: NextRequest) {
 
   if (!currentPassword || !newPassword) {
     return NextResponse.json(
-      { success: false, message: "現在のパスワードと新しいパスワードを入力してください。" },
+      {
+        success: false,
+        code: "PASSWORDS_REQUIRED",
+        message: "現在のパスワードと新しいパスワードを入力してください。",
+      },
       { status: 400 },
     );
   }
 
   if (newPassword.length < 8) {
     return NextResponse.json(
-      { success: false, message: "新しいパスワードは8文字以上にしてください。" },
+      {
+        success: false,
+        code: "PASSWORD_TOO_SHORT",
+        message: "新しいパスワードは8文字以上にしてください。",
+      },
       { status: 400 },
     );
   }
 
   const supabase = await createClient();
 
-  // 現在のパスワードが正しいかを、再ログインを試みて確認する
   const { error: reauthError } = await supabase.auth.signInWithPassword({
     email: profile.email,
     password: currentPassword,
@@ -38,7 +45,11 @@ export async function POST(request: NextRequest) {
 
   if (reauthError) {
     return NextResponse.json(
-      { success: false, message: "現在のパスワードが正しくありません。" },
+      {
+        success: false,
+        code: "CURRENT_PASSWORD_INCORRECT",
+        message: "現在のパスワードが正しくありません。",
+      },
       { status: 401 },
     );
   }

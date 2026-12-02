@@ -4,8 +4,10 @@ import { useState } from "react";
 import CsvUploader from "@/app/admin/_components/CsvUploader";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUserPlus } from "@fortawesome/free-solid-svg-icons";
+import { useT } from "@/lib/i18n/client";
 
 export default function NewUserPage() {
+  const t = useT();
   const [employeeId, setEmployeeId] = useState("");
   const [name, setName] = useState("");
 
@@ -71,8 +73,8 @@ export default function NewUserPage() {
           importEndpoint="/api/admin/users/bulk"
           exportEndpoint="/api/admin/users/export"
           templateHeaders={["employeeId", "name"]}
-          templateFileName="社員一括登録テンプレート.csv"
-          description="1行目をヘッダー行(employeeId, name)にしてください。既に登録済みの社員番号はスキップされます。"
+          templateFileName={t("users.csvTemplateFileName")}
+          description={t("users.csvDescription")}
           onComplete={() => {
             alert("一括登録が完了しました。");
           }}

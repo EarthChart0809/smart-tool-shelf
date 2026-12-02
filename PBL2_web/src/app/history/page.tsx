@@ -6,6 +6,8 @@ import CsvExportButton from "@/app/admin/_components/CsvExportButton";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { useI18n, useT, type MessageKey } from "@/lib/i18n/client";
+import { LOCALE_DATE_TAGS } from "@/lib/i18n/config";
 
 interface RentalWithRelations {
   id: number;
@@ -17,6 +19,10 @@ interface RentalWithRelations {
 }
 
 export default function HistoryPage() {
+  const { locale, messages } = useI18n();
+  const t = useT();
+  const translate = (key: MessageKey, japaneseFallback: string) =>
+    messages[key] ? t(key) : japaneseFallback;
   const [rentals, setRentals] = useState<RentalWithRelations[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
   // 履歴を一度でも受け取ったか（読み込み中に「ありません」と出さないため）
@@ -51,7 +57,10 @@ export default function HistoryPage() {
     const data = await response.json();
 
     if (!data.success) {
-      alert(data.message ?? "返却に失敗しました。");
+      alert(
+        data.message ??
+          translate("history.returnFailed", "返却に失敗しました。"),
+      );
       return;
     }
 
@@ -59,12 +68,18 @@ export default function HistoryPage() {
     const unlockResult = await unlockBoxesViaLan([{ id: boxId, quantity: 1 }]);
 
     if (!unlockResult.success) {
-      alert(unlockResult.message ?? "解錠に失敗しました。");
+      alert(
+        unlockResult.message ??
+          translate("history.unlockFailed", "解錠に失敗しました。"),
+      );
       return;
     }
 
     alert(
-      "扉が開きました。工具を戻して閉じてください(8秒後に自動施錠されます)",
+      translate(
+        "history.unlockSuccess",
+        "扉が開きました。工具を戻して閉じてください(8秒後に自動施錠されます)",
+      ),
     );
 
     await load();
@@ -79,23 +94,37 @@ export default function HistoryPage() {
           className="text-muted hover:text-foreground inline-flex items-center gap-2 text-sm"
         >
           <FontAwesomeIcon icon={faArrowLeft} />
-          トップへ戻る
+          {translate("history.backHome", "トップへ戻る")}
         </Link>
       </div>
 
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="page-title">貸出履歴</h1>
+          <h1 className="page-title">
+            {translate("history.title", "貸出履歴")}
+          </h1>
           <p className="page-desc">
-            返却操作は、社員本人がQRコードでログインした画面から行ってください。
-            {isAdmin && "（管理者としてログイン中のため、代理返却も可能です）"}
+            {translate(
+              "history.description",
+              "返却操作は、社員本人がQRコードでログインした画面から行ってください。",
+            )}
+            {isAdmin &&
+              translate(
+                "history.adminReturnNote",
+                "（管理者としてログイン中のため、代理返却も可能です）",
+              )}
           </p>
         </div>
         {isAdmin && (
           <div className="skin">
             <CsvExportButton
               endpoint="/api/admin/rentals/export"
-              label="貸出履歴をCSVで出力"
+              label={translate("history.exportCsv", "貸出履歴をCSVで出力")}
+              exportingLabel={translate("csvUploader.exporting", "出力中...")}
+              errorLabel={translate(
+                "csvUploader.exportFailed",
+                "エクスポートに失敗しました。",
+              )}
             />
           </div>
         )}
@@ -105,11 +134,11 @@ export default function HistoryPage() {
         <table className="table-app">
           <thead>
             <tr>
-              <th>工具</th>
-              <th>借りた人</th>
-              <th>数量</th>
-              <th>貸出日時</th>
-              <th>状態</th>
+              <th>{translate("history.tool", "工具")}</th>
+              <th>{translate("history.borrower", "借りた人")}</th>
+              <th>{translate("history.quantity", "数量")}</th>
+              <th>{translate("history.borrowedAt", "貸出日時")}</th>
+              <th>{translate("history.status", "状態")}</th>
               {isAdmin && <th></th>}
             </tr>
           </thead>
@@ -128,13 +157,19 @@ export default function HistoryPage() {
                 </td>
                 <td>{rental.quantity}</td>
                 <td className="text-muted">
-                  {new Date(rental.borrowedAt).toLocaleString("ja-JP")}
+                  {new Date(rental.borrowedAt).toLocaleString(
+                    LOCALE_DATE_TAGS[locale],
+                  )}
                 </td>
                 <td>
                   {rental.returnedAt ? (
-                    <span className="badge badge-muted">返却済み</span>
+                    <span className="badge badge-muted">
+                      {translate("history.returned", "返却済み")}
+                    </span>
                   ) : (
-                    <span className="badge badge-out">貸出中</span>
+                    <span className="badge badge-out">
+                      {translate("history.borrowed", "貸出中")}
+                    </span>
                   )}
                 </td>
                 {isAdmin && (
@@ -146,7 +181,7 @@ export default function HistoryPage() {
                         }
                         className="btn btn-outline btn-sm"
                       >
-                        代理返却
+                        {translate("history.adminReturn", "代理返却")}
                       </button>
                     )}
                   </td>
@@ -161,11 +196,11 @@ export default function HistoryPage() {
                   className="text-muted py-12 text-center"
                 >
                   {loaded ? (
-                    "貸出履歴がありません。"
+                    translate("history.empty", "貸出履歴がありません。")
                   ) : (
                     <span className="inline-flex items-center gap-2">
                       <span className="spinner" />
-                      読み込み中...
+                      {translate("common.loading", "読み込み中...")}
                     </span>
                   )}
                 </td>

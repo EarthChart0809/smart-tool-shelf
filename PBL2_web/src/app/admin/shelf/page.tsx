@@ -10,6 +10,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import ShelfViewer from "@/app/_components/shelf/ShelfViewer";
 import { useDrawerStates } from "@/app/_components/shelf/useDrawerStates";
+import { useApiError, useT, type MessageKey } from "@/lib/i18n/client";
 
 interface Tool {
   id: number;
@@ -19,6 +20,14 @@ interface Tool {
   lifeLimit: number;
   useCount: number;
 }
+
+type DrawerIssue = "open" | "outOfStock" | "replacementSoon";
+
+const DRAWER_ISSUE_LABELS: Record<DrawerIssue, MessageKey> = {
+  open: "shelf.issueOpen",
+  outOfStock: "shelf.issueOutOfStock",
+  replacementSoon: "shelf.issueReplacementSoon",
+};
 
 // これ以上開いたままなら「開いたまま」として要確認にする（分）
 const OPEN_WARN_MINUTES = 5;
@@ -33,6 +42,8 @@ function openMinutes(openedAt: string | null | undefined) {
 const LIFE_WARN_RATIO = 0.9;
 
 export default function AdminShelfPage() {
+  const t = useT();
+  const apiError = useApiError();
   const { states, openedAt, online, loaded } = useDrawerStates();
   const [tools, setTools] = useState<Tool[]>([]);
   const [error, setError] = useState("");
@@ -44,7 +55,7 @@ export default function AdminShelfPage() {
       const data = await response.json();
 
       if (!response.ok) {
-        setError(data.message ?? "工具の読み込みに失敗しました。");
+        setError(apiError(response.status, data));
         return;
       }
 
@@ -52,7 +63,7 @@ export default function AdminShelfPage() {
     };
 
     load();
-  }, []);
+  }, [apiError]);
 
   // 引き出しの一覧 = 工具が入っている引き出し + センサーが報告している引き出し
   const drawerIds = Array.from(
@@ -64,15 +75,14 @@ export default function AdminShelfPage() {
 
   const drawers = drawerIds.map((id) => {
     const inDrawer = tools.filter((tool) => tool.boxId === id);
-    const issues: string[] = [];
+    const issues: DrawerIssue[] = [];
     const minutes = states[id] ? openMinutes(openedAt[id]) : null;
-    if (minutes !== null && minutes >= OPEN_WARN_MINUTES)
-      issues.push("開いたまま");
-    if (inDrawer.some((tool) => tool.stock <= 0)) issues.push("在庫なし");
+    if (minutes !== null && minutes >= OPEN_WARN_MINUTES) issues.push("open");
+    if (inDrawer.some((tool) => tool.stock <= 0)) issues.push("outOfStock");
     if (
       inDrawer.some((tool) => tool.useCount >= tool.lifeLimit * LIFE_WARN_RATIO)
     )
-      issues.push("交換間近");
+      issues.push("replacementSoon");
     return { id, tools: inDrawer, isOpen: !!states[id], minutes, issues };
   });
 
@@ -87,14 +97,14 @@ export default function AdminShelfPage() {
     <main className="container-app max-w-6xl py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="page-title">工具棚</h1>
-          <p className="page-desc">
-            棚全体と、すべての引き出しの状態を確認できます。
-          </p>
+          <h1 className="page-title">{t("shelf.title")}</h1>
+          <p className="page-desc">{t("shelf.description")}</p>
         </div>
         {loaded && (
           <span className={`badge ${online ? "badge-ok" : "badge-out"}`}>
-            {online ? "センサー接続中" : "センサー未接続"}
+            {online
+              ? t("shelf.sensorConnected")
+              : t("shelf.sensorDisconnected")}
           </span>
         )}
       </div>
@@ -104,29 +114,29 @@ export default function AdminShelfPage() {
       {loaded && !online && (
         <p className="banner banner-warn mt-6">
           <FontAwesomeIcon icon={faTriangleExclamation} />
-          センサーから30秒以上報告がありません。表示は最後に届いた状態です。棚の電源とWi-Fiを確認してください。
+          {t("shelf.sensorStaleWarning", { seconds: 30 })}
         </p>
       )}
 
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         <StatCard
           icon={faBoxesStacked}
-          label="引き出し"
+          label={t("shelf.statDrawers")}
           value={drawers.length}
-          unit="個"
+          unit={t("shelf.unit")}
         />
         <StatCard
           icon={faDoorOpen}
-          label="開いている"
+          label={t("shelf.statOpen")}
           value={openCount}
-          unit="個"
+          unit={t("shelf.unit")}
           alert={openCount > 0}
         />
         <StatCard
           icon={faTriangleExclamation}
-          label="要確認"
+          label={t("shelf.statNeedsAttention")}
           value={attention.length}
-          unit="個"
+          unit={t("shelf.unit")}
           alert={attention.length > 0}
         />
       </div>
@@ -134,9 +144,9 @@ export default function AdminShelfPage() {
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section className="panel">
           <div className="panel-head">
-            <h2 className="section-title">棚の様子</h2>
+            <h2 className="section-title">{t("shelf.viewerTitle")}</h2>
             <span className="text-muted text-xs">
-              ドラッグで回転、スクロールで拡大・縮小
+              {t("shelf.viewerInstructions")}
             </span>
           </div>
           <div className="p-2">
@@ -148,27 +158,27 @@ export default function AdminShelfPage() {
           </div>
           <p className="text-muted px-5 pb-3 text-xs">
             {selectedId !== null
-              ? `引き出し ${selectedId} を赤く表示しています。`
-              : "要確認の引き出しを赤く表示しています。右の一覧で選ぶと、その引き出しだけを表示します。"}
+              ? t("shelf.highlightSelected", { id: selectedId })
+              : t("shelf.highlightAttention")}
           </p>
         </section>
 
         <section className="panel">
           <div className="panel-head">
             <h2 className="section-title">
-              引き出し
+              {t("shelf.drawer")}
               <span className="count">{drawers.length}</span>
             </h2>
             {selectedId !== null && (
               <button onClick={() => setSelectedId(null)} className="text-link">
-                選択を解除
+                {t("shelf.clearSelection")}
               </button>
             )}
           </div>
 
           {drawers.length === 0 && (
             <p className="panel-body text-muted text-sm">
-              {loaded ? "引き出しの情報がありません。" : "読み込み中..."}
+              {loaded ? t("shelf.noDrawers") : t("common.loading")}
             </p>
           )}
 
@@ -196,10 +206,12 @@ export default function AdminShelfPage() {
 
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-bold">引き出し {drawer.id}</span>
+                      <span className="font-bold">
+                        {t("shelf.drawerWithId", { id: drawer.id })}
+                      </span>
                       <span
                         className={`badge ${
-                          drawer.issues.includes("開いたまま")
+                          drawer.issues.includes("open")
                             ? "badge-out"
                             : drawer.isOpen
                               ? "badge-warn"
@@ -207,27 +219,34 @@ export default function AdminShelfPage() {
                         }`}
                       >
                         {!drawer.isOpen
-                          ? "閉"
+                          ? t("shelf.closed")
                           : drawer.minutes === null
-                            ? "開"
-                            : drawer.issues.includes("開いたまま")
-                              ? `開いたまま ${drawer.minutes}分`
-                              : `開 ${drawer.minutes}分`}
+                            ? t("shelf.open")
+                            : drawer.issues.includes("open")
+                              ? t("shelf.openTooLong", {
+                                  minutes: drawer.minutes,
+                                })
+                              : t("shelf.openFor", { minutes: drawer.minutes })}
                       </span>
                       {drawer.issues
-                        .filter((issue) => issue !== "開いたまま")
+                        .filter((issue) => issue !== "open")
                         .map((issue) => (
                           <span key={issue} className="badge badge-out">
-                            {issue}
+                            {t(DRAWER_ISSUE_LABELS[issue])}
                           </span>
                         ))}
                     </span>
                     <span className="text-muted mt-1 block text-xs">
                       {drawer.tools.length > 0
                         ? drawer.tools
-                            .map((tool) => `${tool.name}（在庫 ${tool.stock}）`)
-                            .join("、")
-                        : "工具が登録されていません"}
+                            .map((tool) =>
+                              t("shelf.toolStock", {
+                                name: tool.name,
+                                stock: tool.stock,
+                              }),
+                            )
+                            .join(t("shelf.listSeparator"))
+                        : t("shelf.noTools")}
                     </span>
                   </span>
                 </button>

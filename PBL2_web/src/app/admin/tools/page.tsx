@@ -8,6 +8,7 @@ import {
   faTrashCan,
 } from "@fortawesome/free-solid-svg-icons";
 import CsvUploader from "@/app/admin/_components/CsvUploader";
+import { useApiError, useT } from "@/lib/i18n/client";
 
 interface Tool {
   id: number;
@@ -19,6 +20,9 @@ interface Tool {
 }
 
 export default function AdminToolsPage() {
+  const t = useT();
+  const apiError = useApiError();
+
   const [tools, setTools] = useState<Tool[]>([]);
   const [name, setName] = useState("");
   const [stock, setStock] = useState("");
@@ -30,7 +34,7 @@ export default function AdminToolsPage() {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [apiError]);
 
   const load = async () => {
     const response = await fetch("/api/admin/tools");
@@ -38,7 +42,7 @@ export default function AdminToolsPage() {
     setLoaded(true);
 
     if (!response.ok) {
-      setError(data.message ?? "読み込みに失敗しました。");
+      setError(apiError(response.status, data));
       return;
     }
 
@@ -57,7 +61,7 @@ export default function AdminToolsPage() {
     const data = await response.json();
 
     if (!data.success) {
-      setError(data.message ?? "追加に失敗しました。");
+      setError(apiError(response.status, data));
       return;
     }
 
@@ -69,7 +73,7 @@ export default function AdminToolsPage() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("この工具を削除しますか？")) return;
+    if (!confirm(t("tools.confirmDelete"))) return;
 
     const response = await fetch(`/api/admin/tools/${id}`, {
       method: "DELETE",
@@ -78,7 +82,7 @@ export default function AdminToolsPage() {
     const data = await response.json();
 
     if (!data.success) {
-      setError(data.message ?? "削除に失敗しました。");
+      setError(apiError(response.status, data));
       return;
     }
 
@@ -106,8 +110,7 @@ export default function AdminToolsPage() {
   };
 
   const handleReplace = async (id: number, name: string) => {
-    if (!confirm(`${name} を交換済みとして使用回数をリセットしますか？`))
-      return;
+    if (!confirm(t("tools.confirmReplace", { name }))) return;
 
     await fetch(`/api/admin/tools/${id}`, {
       method: "PATCH",
@@ -121,29 +124,27 @@ export default function AdminToolsPage() {
   return (
     <main className="container-app max-w-5xl py-8">
       <div>
-        <h1 className="page-title">工具管理</h1>
-        <p className="page-desc">
-          工具の登録・在庫調整・交換の記録・削除ができます。
-        </p>
+        <h1 className="page-title">{t("tools.title")}</h1>
+        <p className="page-desc">{t("tools.description")}</p>
       </div>
 
       {/* 新規追加フォーム */}
       <section className="panel mt-6">
         <div className="panel-head">
-          <h2 className="section-title">工具を追加</h2>
+          <h2 className="section-title">{t("tools.addTitle")}</h2>
         </div>
         <div className="panel-body grid gap-3 sm:grid-cols-[1fr_6rem_6rem_auto] sm:items-end">
           <div>
-            <label className="label">工具名</label>
+            <label className="label">{t("tools.name")}</label>
             <input
               className="input"
-              placeholder="例：電動ドライバー"
+              placeholder={t("tools.namePlaceholder")}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
           </div>
           <div>
-            <label className="label">在庫数</label>
+            <label className="label">{t("tools.stockCount")}</label>
             <input
               className="input"
               placeholder="0"
@@ -153,7 +154,7 @@ export default function AdminToolsPage() {
             />
           </div>
           <div>
-            <label className="label">ボックスID</label>
+            <label className="label">{t("tools.boxId")}</label>
             <input
               className="input"
               placeholder="1"
@@ -164,7 +165,7 @@ export default function AdminToolsPage() {
           </div>
           <button onClick={handleAdd} className="btn btn-primary">
             <FontAwesomeIcon icon={faPlus} />
-            追加
+            {t("tools.add")}
           </button>
         </div>
       </section>
@@ -175,8 +176,8 @@ export default function AdminToolsPage() {
             importEndpoint="/api/admin/tools/bulk"
             exportEndpoint="/api/admin/tools/export"
             templateHeaders={["name", "stock", "boxId", "lifeLimit"]}
-            templateFileName="工具一括登録テンプレート.csv"
-            description="1行目をヘッダー行(name, stock, boxId, lifeLimit)にしてください。lifeLimitは省略可能で、未指定なら200になります。"
+            templateFileName={t("tools.csvTemplateFileName")}
+            description={t("tools.csvDescription")}
             onComplete={load}
           />
         </div>
@@ -188,7 +189,7 @@ export default function AdminToolsPage() {
       <section className="panel">
         <div className="panel-head">
           <h2 className="section-title">
-            登録済みの工具
+            {t("tools.listTitle")}
             <span className="count">{tools.length}</span>
           </h2>
         </div>
@@ -201,13 +202,19 @@ export default function AdminToolsPage() {
             <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center sm:gap-8">
               <div className="min-w-0 sm:w-40">
                 <p className="truncate font-bold">{tool.name}</p>
-                <p className="text-muted text-xs">ボックス {tool.boxId}</p>
+                <p className="text-muted text-xs">
+                  {t("tools.boxIdDisplay", { id: tool.boxId })}
+                </p>
               </div>
-              <LifeMeter useCount={tool.useCount} lifeLimit={tool.lifeLimit} />
+              <LifeMeter
+                useCount={tool.useCount}
+                lifeLimit={tool.lifeLimit}
+                t={t}
+              />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="text-muted text-sm">在庫</label>
+              <label className="text-muted text-sm">{t("tools.stock")}</label>
               <input
                 type="number"
                 defaultValue={tool.stock}
@@ -217,7 +224,9 @@ export default function AdminToolsPage() {
                 }
               />
 
-              <label className="text-muted ml-2 text-sm">交換目安</label>
+              <label className="text-muted ml-2 text-sm">
+                {t("tools.lifeLimit")}
+              </label>
               <input
                 type="number"
                 defaultValue={tool.lifeLimit}
@@ -232,7 +241,7 @@ export default function AdminToolsPage() {
                 className="btn btn-outline btn-sm ml-2"
               >
                 <FontAwesomeIcon icon={faRotate} />
-                交換した
+                {t("tools.replace")}
               </button>
 
               <button
@@ -240,7 +249,7 @@ export default function AdminToolsPage() {
                 className="btn btn-danger btn-sm"
               >
                 <FontAwesomeIcon icon={faTrashCan} />
-                削除
+                {t("tools.delete")}
               </button>
             </div>
           </div>
@@ -249,11 +258,11 @@ export default function AdminToolsPage() {
         {tools.length === 0 && (
           <p className="panel-body text-muted flex items-center justify-center gap-2 text-sm">
             {loaded ? (
-              "工具が登録されていません。"
+              t("tools.empty")
             ) : (
               <>
                 <span className="spinner" />
-                読み込み中...
+                {t("common.loading")}
               </>
             )}
           </p>
@@ -275,9 +284,11 @@ function lifeColor(useCount: number, lifeLimit: number) {
 function LifeMeter({
   useCount,
   lifeLimit,
+  t,
 }: {
   useCount: number;
   lifeLimit: number;
+  t: ReturnType<typeof useT>;
 }) {
   const percent = Math.min((useCount / lifeLimit) * 100, 100);
   const remaining = Math.max(lifeLimit - useCount, 0);
@@ -287,10 +298,12 @@ function LifeMeter({
     <div className="w-full sm:w-44">
       <div className="text-muted mb-1 flex justify-between text-xs">
         <span>
-          {useCount} / {lifeLimit} 回
+          {t("dashboard.lifeUseCount", { used: useCount, limit: lifeLimit })}
         </span>
         <span style={percent >= 90 ? { color } : undefined}>
-          {percent >= 100 ? "交換推奨" : `残り${remaining}回`}
+          {percent >= 100
+            ? t("dashboard.replaceRecommended")
+            : t("dashboard.remainingUses", { count: remaining })}
         </span>
       </div>
       <div className="meter">

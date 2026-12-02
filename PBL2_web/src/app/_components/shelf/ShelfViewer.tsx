@@ -1,15 +1,26 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useI18n, useT } from "@/lib/i18n/client";
+
+function ShelfCanvasLoading() {
+  const { messages } = useI18n();
+  const t = useT();
+  const label = messages["shelf.loadingModel"]
+    ? t("shelf.loadingModel")
+    : "3Dモデルを読み込み中...";
+
+  return (
+    <div className="text-muted flex h-full items-center justify-center gap-2 text-sm">
+      <span className="spinner" />
+      {label}
+    </div>
+  );
+}
 
 const ShelfCanvas = dynamic(() => import("./ShelfCanvas"), {
   ssr: false,
-  loading: () => (
-    <div className="text-muted flex h-full items-center justify-center gap-2 text-sm">
-      <span className="spinner" />
-      3Dモデルを読み込み中...
-    </div>
-  ),
+  loading: () => <ShelfCanvasLoading />,
 });
 
 interface Props {

@@ -1,6 +1,8 @@
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/authorization";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logAction } from "@/lib/audit";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/config";
 import { NextRequest, NextResponse } from "next/server";
 
 function authErrorResponse(error: unknown) {
@@ -23,12 +25,13 @@ export async function GET() {
       id: true,
       name: true,
       email: true,
+      language: true,
       passwordSet: true,
       createdAt: true,
     },
   });
 
-  return NextResponse.json({ success: true, admins });
+  return NextResponse.json(admins);
 }
 
 export async function POST(request: NextRequest) {
@@ -40,11 +43,28 @@ export async function POST(request: NextRequest) {
     return authErrorResponse(error);
   }
 
-  const { name, email } = await request.json();
+  const { name, email, language } = await request.json();
 
   if (!name || !email) {
     return NextResponse.json(
-      { success: false, message: "氏名とメールアドレスを入力してください。" },
+      {
+        success: false,
+        code: "INVITE_FIELDS_REQUIRED",
+        message: "氏名とメールアドレスを入力してください。",
+      },
+      { status: 400 },
+    );
+  }
+
+  const selectedLanguage = language ?? DEFAULT_LOCALE;
+
+  if (!isLocale(selectedLanguage)) {
+    return NextResponse.json(
+      {
+        success: false,
+        code: "INVALID_LANGUAGE",
+        message: "無効な言語が指定されました。",
+      },
       { status: 400 },
     );
   }
@@ -52,7 +72,6 @@ export async function POST(request: NextRequest) {
   const supabaseAdmin = createAdminClient();
   const origin = request.nextUrl.origin;
 
-  // パスワードはここでは設定しない。招待メールのリンクから本人が設定する。
   const { data, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(
     email,
     {
@@ -74,11 +93,20 @@ export async function POST(request: NextRequest) {
       email,
       name,
       role: "ADMIN",
+      language: selectedLanguage,
       passwordSet: false,
     },
   });
 
-  console.log(`管理者招待: ${email} (実行者: ${currentAdmin.email})`);
+  await logAction({
+    actorType: "ADMIN",
+    actorId: currentAdmin.id,
+    actorName: currentAdmin.name,
+    action: "ADMIN_INVITE",
+    targetType: "UserProfile",
+    targetId: data.user.id,
+    detail: { email, name, language: selectedLanguage },
+  });
 
   return NextResponse.json({ success: true });
 }

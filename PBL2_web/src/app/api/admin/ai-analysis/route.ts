@@ -1,7 +1,14 @@
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/authorization";
 import { generateAnalysis } from "@/lib/gemini";
-import { NextResponse } from "next/server";
+import { isLocale, type Locale } from "@/lib/i18n/config";
+import { NextRequest, NextResponse } from "next/server";
+
+const ANALYSIS_LANGUAGES: Record<Locale, string> = {
+  ja: "日本語",
+  en: "English",
+  th: "ภาษาไทย",
+};
 
 function authErrorResponse(error: unknown) {
   const message = error instanceof Error ? error.message : "認証エラー";
@@ -9,12 +16,26 @@ function authErrorResponse(error: unknown) {
   return NextResponse.json({ success: false, message }, { status });
 }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   try {
     await requireAdmin();
   } catch (error) {
     return authErrorResponse(error);
   }
+
+  const body: unknown = await request.json().catch(() => null);
+  if (
+    typeof body !== "object" ||
+    body === null ||
+    !("locale" in body) ||
+    !isLocale(body.locale)
+  ) {
+    return NextResponse.json(
+      { success: false, code: "INVALID_LANGUAGE" },
+      { status: 400 },
+    );
+  }
+  const analysisLanguage = ANALYSIS_LANGUAGES[body.locale];
 
   const now = new Date();
   const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -89,12 +110,13 @@ export async function POST() {
 
   const prompt = `
 あなたは工場の工具管理システムのデータアナリストです。
-以下のJSONデータをもとに、現場責任者向けに簡潔な日本語のレポートを作成してください。
+以下のJSONデータをもとに、現場責任者向けに簡潔な${analysisLanguage}のレポートを作成してください。
 
 # 出力ルール
 - 3〜5個の箇条書きで、重要な傾向・注意点・推奨アクションをまとめる
-- 数値の増減があれば「先週比◯%増加」のように具体的に述べる
+- 数値の増減があれば、比較した割合を具体的に述べる
 - 在庫不足・工具寿命・返却遅延について、該当があれば必ず触れる
+- 指定された言語で出力する
 - 前置きや挨拶文は不要。箇条書きのみを出力する
 
 # データ
