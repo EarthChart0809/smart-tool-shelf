@@ -45,7 +45,7 @@ export default function AdminLoginPage() {
       return;
     }
 
-    router.push("/admin/users");
+    router.push("/admin/dashboard");
     router.refresh();
   };
 
