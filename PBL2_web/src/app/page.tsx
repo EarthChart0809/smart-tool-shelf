@@ -34,6 +34,12 @@ export default function Home() {
 
   const [tools, setTools] = useState<(Tool & { quantity: number })[]>([]);
   const [myRentals, setMyRentals] = useState<MyRental[]>([]);
+  // 返却ボタンを押した工具。工具棚で「ここに戻してください」と案内する（30秒で消える）
+  const [returning, setReturning] = useState<{ boxId: number; name: string }[]>(
+    [],
+  );
+  // 工具一覧を一度でも受け取ったか（読み込み中に「ありません」と出さないため）
+  const [toolsLoaded, setToolsLoaded] = useState(false);
   const [unlockMessage, setUnlockMessage] = useState("");
 
   useEffect(() => {
@@ -51,6 +57,7 @@ export default function Home() {
     const data: Tool[] = await response.json();
 
     setTools(data.map((tool) => ({ ...tool, quantity: 0 })));
+    setToolsLoaded(true);
   };
 
   const loadMyRentals = async () => {
@@ -167,6 +174,16 @@ export default function Home() {
     await loadMyRentals();
   };
 
+  // 戻す引き出しの案内を出し、30秒後に消す（見た目だけの処理。返却そのものは handleReturn）
+  const showReturnGuide = (boxId: number, name: string) => {
+    const entry = { boxId, name };
+    setReturning((prev) => [...prev, entry]);
+    setTimeout(
+      () => setReturning((prev) => prev.filter((r) => r !== entry)),
+      30_000,
+    );
+  };
+
   const selectedCount = tools.reduce((sum, t) => sum + t.quantity, 0);
 
   if (!user) {
@@ -265,7 +282,7 @@ export default function Home() {
         {/* 左: 工具棚（取り出す引き出しを表示） / 右: 借りている工具と工具一覧 */}
         <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <div className="lg:sticky lg:top-6">
-            <ShelfGuide tools={tools} />
+            <ShelfGuide tools={tools} returning={returning} />
           </div>
 
           <div>
@@ -310,7 +327,10 @@ export default function Home() {
                       </div>
 
                       <button
-                        onClick={() => handleReturn(rental, rental.tool.boxId)}
+                        onClick={() => {
+                          showReturnGuide(rental.tool.boxId, rental.tool.name);
+                          handleReturn(rental, rental.tool.boxId);
+                        }}
                         className="btn btn-outline flex-none"
                       >
                         <FontAwesomeIcon icon={faRotateLeft} />
@@ -340,8 +360,15 @@ export default function Home() {
                 ))}
 
                 {tools.length === 0 && (
-                  <div className="card card-pad text-muted col-span-full text-center">
-                    貸出できる工具がありません。
+                  <div className="card card-pad text-muted col-span-full flex items-center justify-center gap-2">
+                    {toolsLoaded ? (
+                      "貸出できる工具がありません。"
+                    ) : (
+                      <>
+                        <span className="spinner" />
+                        読み込み中...
+                      </>
+                    )}
                   </div>
                 )}
               </div>

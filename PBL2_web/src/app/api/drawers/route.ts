@@ -17,7 +17,11 @@ export async function GET() {
   );
 
   return NextResponse.json({
-    drawers: rows.map((row) => ({ boxId: row.boxId, isOpen: row.isOpen })),
+    drawers: rows.map((row) => ({
+      boxId: row.boxId,
+      isOpen: row.isOpen,
+      openedAt: row.openedAt?.toISOString() ?? null,
+    })),
     online: latest > 0 && Date.now() - latest < ONLINE_THRESHOLD_MS,
   });
 }

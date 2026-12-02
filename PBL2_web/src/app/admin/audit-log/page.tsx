@@ -36,6 +36,8 @@ export default function AuditLogPage() {
 
   const [logs, setLogs] = useState<Log[]>([]);
   const [actionFilter, setActionFilter] = useState("");
+  // ログを一度でも受け取ったか（読み込み中に「ありません」と出さないため）
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     load();
@@ -45,6 +47,7 @@ export default function AuditLogPage() {
     const query = actionFilter ? `?action=${actionFilter}` : "";
     const response = await fetch(`/api/admin/audit-log${query}`);
     const data = await response.json();
+    setLoaded(true);
 
     if (response.ok) {
       setLogs(data);
@@ -118,7 +121,14 @@ export default function AuditLogPage() {
             {logs.length === 0 && (
               <tr>
                 <td colSpan={4} className="text-muted py-10 text-center">
-                  {t("auditLog.empty")}
+                  {loaded ? (
+                    t("auditLog.empty")
+                  ) : (
+                    <span className="inline-flex items-center gap-2">
+                      <span className="spinner" />
+                      {t("common.loading")}
+                    </span>
+                  )}
                 </td>
               </tr>
             )}

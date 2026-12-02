@@ -29,13 +29,22 @@ const DRAWER_ISSUE_LABELS: Record<DrawerIssue, MessageKey> = {
   replacementSoon: "shelf.issueReplacementSoon",
 };
 
+// これ以上開いたままなら「開いたまま」として要確認にする（分）
+const OPEN_WARN_MINUTES = 5;
+
+// 開いた時刻から今までの経過（分）。閉まっている・時刻が無いときは null
+function openMinutes(openedAt: string | null | undefined) {
+  if (!openedAt) return null;
+  return Math.max(0, Math.floor((Date.now() - Date.parse(openedAt)) / 60000));
+}
+
 // 交換が近いとみなす使用回数の割合（工具管理・ダッシュボードの色分けと同じ 90%）
 const LIFE_WARN_RATIO = 0.9;
 
 export default function AdminShelfPage() {
   const t = useT();
   const apiError = useApiError();
-  const { states, online, loaded } = useDrawerStates();
+  const { states, openedAt, online, loaded } = useDrawerStates();
   const [tools, setTools] = useState<Tool[]>([]);
   const [error, setError] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -67,13 +76,14 @@ export default function AdminShelfPage() {
   const drawers = drawerIds.map((id) => {
     const inDrawer = tools.filter((tool) => tool.boxId === id);
     const issues: DrawerIssue[] = [];
-    if (states[id]) issues.push("open");
+    const minutes = states[id] ? openMinutes(openedAt[id]) : null;
+    if (minutes !== null && minutes >= OPEN_WARN_MINUTES) issues.push("open");
     if (inDrawer.some((tool) => tool.stock <= 0)) issues.push("outOfStock");
     if (
       inDrawer.some((tool) => tool.useCount >= tool.lifeLimit * LIFE_WARN_RATIO)
     )
       issues.push("replacementSoon");
-    return { id, tools: inDrawer, isOpen: !!states[id], issues };
+    return { id, tools: inDrawer, isOpen: !!states[id], minutes, issues };
   });
 
   const openCount = drawers.filter((drawer) => drawer.isOpen).length;
@@ -92,7 +102,9 @@ export default function AdminShelfPage() {
         </div>
         {loaded && (
           <span className={`badge ${online ? "badge-ok" : "badge-out"}`}>
-            {online ? t("shelf.sensorConnected") : t("shelf.sensorDisconnected")}
+            {online
+              ? t("shelf.sensorConnected")
+              : t("shelf.sensorDisconnected")}
           </span>
         )}
       </div>
@@ -198,9 +210,23 @@ export default function AdminShelfPage() {
                         {t("shelf.drawerWithId", { id: drawer.id })}
                       </span>
                       <span
-                        className={`badge ${drawer.isOpen ? "badge-warn" : "badge-muted"}`}
+                        className={`badge ${
+                          drawer.issues.includes("open")
+                            ? "badge-out"
+                            : drawer.isOpen
+                              ? "badge-warn"
+                              : "badge-muted"
+                        }`}
                       >
-                        {drawer.isOpen ? t("shelf.open") : t("shelf.closed")}
+                        {!drawer.isOpen
+                          ? t("shelf.closed")
+                          : drawer.minutes === null
+                            ? t("shelf.open")
+                            : drawer.issues.includes("open")
+                              ? t("shelf.openTooLong", {
+                                  minutes: drawer.minutes,
+                                })
+                              : t("shelf.openFor", { minutes: drawer.minutes })}
                       </span>
                       {drawer.issues
                         .filter((issue) => issue !== "open")

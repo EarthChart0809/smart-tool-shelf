@@ -53,5 +53,11 @@ export async function updateSession(request: NextRequest) {
     }
   }
 
+  // ログイン済みの管理者がログイン画面を開いたら、ダッシュボードへ送る
+  // （トップの「管理者」ボタンやブックマークから来ても、もう一度ログインさせない）
+  if (user && isPublicAdminPath) {
+    return NextResponse.redirect(new URL("/admin/dashboard", request.url));
+  }
+
   return response;
 }

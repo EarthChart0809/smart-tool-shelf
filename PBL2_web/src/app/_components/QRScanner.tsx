@@ -24,6 +24,13 @@ export default function QRScanner({ onRead }: QRScannerProps) {
           scanned.current = true;
 
           onRead(result[0].rawValue);
+
+          // 2秒後にまた読めるようにする（登録されていないQRを読んだあとも、
+          // 再読み込みせずに次のQRを読めるように）。同じQRの連続読み取りは
+          // この2秒で防ぎ、ログイン中の二重処理は呼び出し側の loading で防ぐ
+          setTimeout(() => {
+            scanned.current = false;
+          }, 2000);
         }}
         onError={(error) => {
           console.error(error);

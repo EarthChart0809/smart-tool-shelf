@@ -29,6 +29,8 @@ export default function AdminToolsPage() {
   const [boxId, setBoxId] = useState("");
   const [lifeLimit, setLifeLimit] = useState("200");
   const [error, setError] = useState("");
+  // 一覧を一度でも受け取ったか（読み込み中に「登録されていません」と出さないため）
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     load();
@@ -37,6 +39,7 @@ export default function AdminToolsPage() {
   const load = async () => {
     const response = await fetch("/api/admin/tools");
     const data = await response.json();
+    setLoaded(true);
 
     if (!response.ok) {
       setError(apiError(response.status, data));
@@ -107,8 +110,7 @@ export default function AdminToolsPage() {
   };
 
   const handleReplace = async (id: number, name: string) => {
-    if (!confirm(t("tools.confirmReplace", { name })))
-      return;
+    if (!confirm(t("tools.confirmReplace", { name }))) return;
 
     await fetch(`/api/admin/tools/${id}`, {
       method: "PATCH",
@@ -254,8 +256,15 @@ export default function AdminToolsPage() {
         ))}
 
         {tools.length === 0 && (
-          <p className="panel-body text-muted text-center text-sm">
-            {t("tools.empty")}
+          <p className="panel-body text-muted flex items-center justify-center gap-2 text-sm">
+            {loaded ? (
+              t("tools.empty")
+            ) : (
+              <>
+                <span className="spinner" />
+                {t("common.loading")}
+              </>
+            )}
           </p>
         )}
       </section>
