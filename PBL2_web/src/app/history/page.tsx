@@ -27,6 +27,10 @@ export default function HistoryPage() {
   const [isAdmin, setIsAdmin] = useState(false);
   // 履歴を一度でも受け取ったか（読み込み中に「ありません」と出さないため）
   const [loaded, setLoaded] = useState(false);
+  // 絞り込み（空文字 = すべて）
+  const [toolFilter, setToolFilter] = useState("");
+  const [userFilter, setUserFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"" | "out" | "returned">("");
 
   useEffect(() => {
     load();
@@ -85,6 +89,20 @@ export default function HistoryPage() {
     await load();
   };
 
+  // 絞り込みの選択肢は、読み込んだ履歴に出てくる工具名・氏名から作る
+  const toolNames = Array.from(new Set(rentals.map((r) => r.tool.name))).sort();
+  const userNames = Array.from(new Set(rentals.map((r) => r.user.name))).sort();
+
+  const filtered = rentals.filter(
+    (r) =>
+      (!toolFilter || r.tool.name === toolFilter) &&
+      (!userFilter || r.user.name === userFilter) &&
+      (!statusFilter ||
+        (statusFilter === "out" ? !r.returnedAt : !!r.returnedAt)),
+  );
+  const filtering = !!(toolFilter || userFilter || statusFilter);
+  const totalQuantity = filtered.reduce((sum, r) => sum + r.quantity, 0);
+
   return (
     <main className="container-app max-w-5xl py-8">
       {/* back-link: 管理画面内で開いたときは globals.css で隠す（サイドバーがあるため） */}
@@ -130,6 +148,88 @@ export default function HistoryPage() {
         )}
       </div>
 
+      {/* 絞り込み */}
+      <div className="mb-4 flex flex-wrap items-end gap-3">
+        <div>
+          <label className="label">{translate("history.tool", "工具")}</label>
+          <select
+            value={toolFilter}
+            onChange={(e) => setToolFilter(e.target.value)}
+            className="select"
+          >
+            <option value="">
+              {translate("history.allTools", "すべての工具")}
+            </option>
+            {toolNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label">
+            {translate("history.borrower", "借りた人")}
+          </label>
+          <select
+            value={userFilter}
+            onChange={(e) => setUserFilter(e.target.value)}
+            className="select"
+          >
+            <option value="">
+              {translate("history.allBorrowers", "すべての人")}
+            </option>
+            {userNames.map((name) => (
+              <option key={name} value={name}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className="label">{translate("history.status", "状態")}</label>
+          <select
+            value={statusFilter}
+            onChange={(e) =>
+              setStatusFilter(e.target.value as "" | "out" | "returned")
+            }
+            className="select"
+          >
+            <option value="">
+              {translate("history.allStatuses", "すべて")}
+            </option>
+            <option value="out">
+              {translate("history.borrowed", "貸出中")}
+            </option>
+            <option value="returned">
+              {translate("history.returned", "返却済み")}
+            </option>
+          </select>
+        </div>
+        {filtering && (
+          <button
+            onClick={() => {
+              setToolFilter("");
+              setUserFilter("");
+              setStatusFilter("");
+            }}
+            className="text-link mb-2"
+          >
+            {translate("history.clearFilters", "条件をクリア")}
+          </button>
+        )}
+        {loaded && (
+          <p className="text-muted mb-2 ml-auto text-sm">
+            {messages["history.filterSummary"]
+              ? t("history.filterSummary", {
+                  count: filtered.length,
+                  total: totalQuantity,
+                })
+              : `${filtered.length}件（数量の合計 ${totalQuantity}）`}
+          </p>
+        )}
+      </div>
+
       <div className="table-wrap">
         <table className="table-app">
           <thead>
@@ -144,7 +244,7 @@ export default function HistoryPage() {
           </thead>
 
           <tbody>
-            {rentals.map((rental) => (
+            {filtered.map((rental) => (
               <tr key={rental.id}>
                 <td className="font-bold">{rental.tool.name}</td>
                 <td>
@@ -189,14 +289,21 @@ export default function HistoryPage() {
               </tr>
             ))}
 
-            {rentals.length === 0 && (
+            {filtered.length === 0 && (
               <tr>
                 <td
                   colSpan={isAdmin ? 6 : 5}
                   className="text-muted py-12 text-center"
                 >
                   {loaded ? (
-                    translate("history.empty", "貸出履歴がありません。")
+                    filtering ? (
+                      translate(
+                        "history.noMatch",
+                        "条件に合う履歴がありません。",
+                      )
+                    ) : (
+                      translate("history.empty", "貸出履歴がありません。")
+                    )
                   ) : (
                     <span className="inline-flex items-center gap-2">
                       <span className="spinner" />
