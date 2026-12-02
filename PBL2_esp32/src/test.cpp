@@ -6,7 +6,7 @@
 // const int SERVO_MIN_ANGLE = 0;
 // const int SERVO_LOW_ANGLE = 90;
 // const int SERVO_CENTER_ANGLE = 130;
-// const int SERVO_HIGH_ANGLE = 160;
+// const int SERVO_HIGH_ANGLE = 135;
 
 // void setup() {
 //   // PWM制御の初期化
@@ -18,8 +18,8 @@
 //   // 角度（度）で位置を指定して動作確認
 //   myServo.write(SERVO_HIGH_ANGLE);
 //   delay(5000);
-//   myServo.write(SERVO_CENTER_ANGLE);
-//   delay(5000);
-//   myServo.write(SERVO_LOW_ANGLE);
-//   delay(5000);
+// //   myServo.write(SERVO_MIN_ANGLE);
+// //   delay(5000);
+// //   myServo.write(SERVO_LOW_ANGLE);
+// //   delay(5000);
 // }

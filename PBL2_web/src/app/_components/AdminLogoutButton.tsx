@@ -4,10 +4,12 @@ import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRightFromBracket } from "@fortawesome/free-solid-svg-icons";
 import { createClient } from "@/lib/supabase/client";
+import { useT } from "@/lib/i18n/client";
 
 export default function AdminLogoutButton() {
   const router = useRouter();
   const supabase = createClient();
+  const t = useT();
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
@@ -18,7 +20,7 @@ export default function AdminLogoutButton() {
   return (
     <button onClick={handleLogout} className="btn btn-on-dark btn-sm">
       <FontAwesomeIcon icon={faArrowRightFromBracket} />
-      ログアウト
+      {t("header.logout")}
     </button>
   );
 }

@@ -9,6 +9,8 @@ import {
   type IconDefinition,
 } from "@fortawesome/free-solid-svg-icons";
 import AiAnalysisPanel from "@/app/admin/_components/AiAnalysisPanel";
+import { useApiError, useI18n, useT } from "@/lib/i18n/client";
+import { LOCALE_DATE_TAGS } from "@/lib/i18n/config";
 
 interface RentalSummary {
   id: number;
@@ -42,6 +44,10 @@ interface HourlyData {
 }
 
 export default function AdminDashboardPage() {
+  const t = useT();
+  const apiError = useApiError();
+  const { locale } = useI18n();
+
   const [data, setData] = useState<DashboardData | null>(null);
   const [hourlyData, setHourlyData] = useState<HourlyData | null>(null);
   const [days, setDays] = useState<string>("all");
@@ -49,7 +55,7 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [apiError]);
 
   useEffect(() => {
     loadHourly(days);
@@ -60,7 +66,7 @@ export default function AdminDashboardPage() {
     const json = await response.json();
 
     if (!response.ok) {
-      setError(json.message ?? "読み込みに失敗しました。");
+      setError(apiError(response.status, json));
       return;
     }
 
@@ -89,16 +95,19 @@ export default function AdminDashboardPage() {
     return (
       <p className="text-muted flex items-center justify-center gap-2 py-24 text-sm">
         <span className="spinner" />
-        読み込み中...
+        {t("common.loading")}
       </p>
     );
   }
 
-  const today = new Date().toLocaleDateString("ja-JP", {
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  });
+  const localizedToday = new Date().toLocaleDateString(
+    LOCALE_DATE_TAGS[locale],
+    {
+      month: "long",
+      day: "numeric",
+      weekday: "short",
+    },
+  );
 
   // 時間帯別グラフ: いちばん多い時間帯を赤で強調する
   const hourly = hourlyData?.hourly ?? [];
@@ -113,13 +122,13 @@ export default function AdminDashboardPage() {
     ...data.recentBorrows.map((rental) => ({
       key: `b-${rental.id}`,
       rental,
-      type: "貸出" as const,
+      type: "borrow" as const,
       date: rental.borrowedAt,
     })),
     ...data.recentReturns.map((rental) => ({
       key: `r-${rental.id}`,
       rental,
-      type: "返却" as const,
+      type: "return" as const,
       date: rental.returnedAt ?? rental.borrowedAt,
     })),
   ].sort((x, y) => new Date(y.date).getTime() - new Date(x.date).getTime());
@@ -127,17 +136,22 @@ export default function AdminDashboardPage() {
   return (
     <main className="container-app max-w-6xl py-8">
       <div>
-        <h1 className="page-title">ダッシュボード</h1>
+        <h1 className="page-title">{t("dashboard.title")}</h1>
         <p className="page-desc flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span className="text-foreground font-bold">{today}</span>
+          <span className="text-foreground font-bold">{localizedToday}</span>
           <span>
-            今日の貸出{" "}
-            <b className="text-foreground">{data.todayBorrowedCount}</b>
-            件／返却{" "}
-            <b className="text-foreground">{data.todayReturnedCount}</b>件
+            {t("dashboard.todayBorrowed", {
+              count: data.todayBorrowedCount,
+            })}
+            {" / "}
+            {t("dashboard.todayReturned", {
+              count: data.todayReturnedCount,
+            })}
           </span>
           <span>
-            登録社員 <b className="text-foreground">{data.employeeCount}</b>人
+            {t("dashboard.registeredEmployees", {
+              count: data.employeeCount,
+            })}
           </span>
         </p>
       </div>
@@ -145,21 +159,21 @@ export default function AdminDashboardPage() {
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
         <StatCard
           icon={faToolbox}
-          label="工具"
+          label={t("dashboard.statTools")}
           value={data.toolCount}
-          unit="種類"
+          unit={t("dashboard.toolTypeUnit")}
         />
         <StatCard
           icon={faHandHolding}
-          label="貸出"
+          label={t("dashboard.statBorrowed")}
           value={data.currentlyBorrowedCount}
-          unit="個"
+          unit={t("dashboard.borrowedUnit")}
         />
         <StatCard
           icon={faTriangleExclamation}
-          label="要確認"
+          label={t("dashboard.statAttention")}
           value={attentionCount}
-          unit="件"
+          unit={t("dashboard.attentionUnit")}
           tone={attentionCount > 0 ? "alert" : undefined}
         />
       </div>
@@ -168,11 +182,13 @@ export default function AdminDashboardPage() {
         {/* 最近の操作 */}
         <section className="panel">
           <div className="panel-head">
-            <h2 className="section-title">最近の操作</h2>
+            <h2 className="section-title">{t("dashboard.recentActions")}</h2>
           </div>
 
           {recentActions.length === 0 && (
-            <p className="panel-body text-muted text-sm">履歴がありません。</p>
+            <p className="panel-body text-muted text-sm">
+              {t("dashboard.noHistory")}
+            </p>
           )}
 
           <ul>
@@ -195,12 +211,16 @@ export default function AdminDashboardPage() {
                 </span>
                 <span className="flex items-center gap-3">
                   <span className="text-muted hidden text-xs tabular-nums sm:inline">
-                    {new Date(date).toLocaleString("ja-JP")}
+                    {new Date(date).toLocaleString(LOCALE_DATE_TAGS[locale])}
                   </span>
                   <span
-                    className={`badge ${type === "貸出" ? "badge-out" : "badge-muted"}`}
+                    className={`badge ${type === "borrow" ? "badge-out" : "badge-muted"}`}
                   >
-                    {type}
+                    {t(
+                      type === "borrow"
+                        ? "dashboard.borrow"
+                        : "dashboard.return",
+                    )}
                   </span>
                 </span>
               </li>
@@ -212,14 +232,14 @@ export default function AdminDashboardPage() {
         <section className="panel">
           <div className="panel-head">
             <h2 className="section-title">
-              要確認
+              {t("dashboard.attentionBreakdown")}
               <span className="count">{attentionCount}</span>
             </h2>
           </div>
 
           {attentionCount === 0 && (
             <p className="panel-body text-muted text-sm">
-              対応が必要な工具はありません。
+              {t("dashboard.noToolsNeedAction")}
             </p>
           )}
 
@@ -230,18 +250,28 @@ export default function AdminDashboardPage() {
             >
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold">{tool.name}</p>
-                <p className="text-muted text-xs">残り {tool.stock} 個</p>
+                <p className="text-muted text-xs">
+                  {t("dashboard.stockRemaining", { count: tool.stock })}
+                </p>
               </div>
-              <span className="badge badge-out">在庫不足</span>
+              <span className="badge badge-out">
+                {t("dashboard.lowStock")}
+              </span>
             </div>
           ))}
           {data.criticalTools.map((tool) => (
             <div key={`life-${tool.id}`} className="panel-row space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <p className="truncate text-sm font-bold">{tool.name}</p>
-                <span className="badge badge-warn">交換間近</span>
+                <span className="badge badge-warn">
+                  {t("dashboard.replacementSoon")}
+                </span>
               </div>
-              <LifeMeter useCount={tool.useCount} lifeLimit={tool.lifeLimit} />
+              <LifeMeter
+                useCount={tool.useCount}
+                lifeLimit={tool.lifeLimit}
+                t={t}
+              />
             </div>
           ))}
         </section>
@@ -250,15 +280,21 @@ export default function AdminDashboardPage() {
       <div className="mt-5 grid items-start gap-5 lg:grid-cols-2">
         <section className="panel">
           <div className="panel-head">
-            <h2 className="section-title">時間帯別の貸出傾向</h2>
+            <h2 className="section-title">
+              {t("dashboard.hourlyRentalTrends")}
+            </h2>
             <select
               value={days}
               onChange={(e) => setDays(e.target.value)}
               className="select"
             >
-              <option value="all">全期間</option>
-              <option value="7">直近7日</option>
-              <option value="30">直近30日</option>
+              <option value="all">{t("dashboard.periodAll")}</option>
+              <option value="7">
+                {t("dashboard.periodRecentDays", { days: 7 })}
+              </option>
+              <option value="30">
+                {t("dashboard.periodRecentDays", { days: 30 })}
+              </option>
             </select>
           </div>
 
@@ -270,7 +306,10 @@ export default function AdminDashboardPage() {
                     {hourly.map(({ hour, count }, i) => (
                       <div
                         key={hour}
-                        title={`${hour}時台: ${count}件`}
+                        title={t("dashboard.hourlyChartBarTitle", {
+                          hour,
+                          count,
+                        })}
                         className={`chart-bar ${peak && hour === peak.hour ? "chart-bar-peak" : ""}`}
                         style={{
                           height: `${(count / maxCount) * 100}%`,
@@ -288,21 +327,20 @@ export default function AdminDashboardPage() {
                   </div>
                   {peak && (
                     <p className="text-muted mt-3 text-xs">
-                      一番多いのは{" "}
-                      <span className="text-foreground font-bold">
-                        {peak.hour}時台
-                      </span>
-                      （{peak.count}件）です。
+                      {t("dashboard.peakHour", {
+                        hour: peak.hour,
+                        count: peak.count,
+                      })}
                     </p>
                   )}
                 </>
               ) : (
                 <p className="text-muted text-sm">
-                  該当期間のデータがありません。
+                  {t("dashboard.noPeriodData")}
                 </p>
               )
             ) : (
-              <p className="text-muted text-sm">読み込み中...</p>
+              <p className="text-muted text-sm">{t("common.loading")}</p>
             )}
           </div>
         </section>
@@ -358,9 +396,11 @@ function lifeColor(useCount: number, lifeLimit: number) {
 function LifeMeter({
   useCount,
   lifeLimit,
+  t,
 }: {
   useCount: number;
   lifeLimit: number;
+  t: ReturnType<typeof useT>;
 }) {
   const percent = Math.min((useCount / lifeLimit) * 100, 100);
   const remaining = Math.max(lifeLimit - useCount, 0);
@@ -370,10 +410,12 @@ function LifeMeter({
     <div className="w-full sm:w-44">
       <div className="text-muted mb-1 flex justify-between text-xs">
         <span>
-          {useCount} / {lifeLimit} 回
+          {t("dashboard.lifeUseCount", { used: useCount, limit: lifeLimit })}
         </span>
         <span style={percent >= 90 ? { color } : undefined}>
-          {percent >= 100 ? "交換推奨" : `残り${remaining}回`}
+          {percent >= 100
+            ? t("dashboard.replaceRecommended")
+            : t("dashboard.remainingUses", { count: remaining })}
         </span>
       </div>
       <div className="meter">

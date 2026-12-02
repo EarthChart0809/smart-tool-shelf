@@ -4,15 +4,33 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Image from "next/image";
+import { useI18n, useT } from "@/lib/i18n/client";
+import {
+  LOCALES,
+  LOCALE_LABELS,
+  LOGIN_LANG_COOKIE,
+  isLocale,
+} from "@/lib/i18n/config";
 
 export default function AdminLoginPage() {
   const router = useRouter();
   const supabase = createClient();
+  const { locale } = useI18n();
+  const t = useT();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [resetMessage, setResetMessage] = useState("");
+
+  // ログイン前だけで使う一時的な言語設定。
+  // アカウントに保存される言語設定(DB)とは別のCookieに保存する
+  const handleTempLanguageChange = (value: string) => {
+    if (!isLocale(value)) return;
+
+    document.cookie = `${LOGIN_LANG_COOKIE}=${value}; path=/; max-age=31536000; samesite=lax`;
+    router.refresh();
+  };
 
   const handleLogin = async () => {
     setError("");
@@ -23,7 +41,7 @@ export default function AdminLoginPage() {
     });
 
     if (error) {
-      setError("メールアドレスまたはパスワードが違います。");
+      setError(t("login.invalidCredentials"));
       return;
     }
 
@@ -36,9 +54,7 @@ export default function AdminLoginPage() {
     setResetMessage("");
 
     if (!email) {
-      setError(
-        "パスワードリセットには、まずメールアドレスを入力してください。",
-      );
+      setError(t("login.emailRequiredForReset"));
       return;
     }
 
@@ -51,9 +67,7 @@ export default function AdminLoginPage() {
       console.error(error);
     }
 
-    setResetMessage(
-      "そのメールアドレスが登録されていれば、パスワード再設定用のメールを送信しました。",
-    );
+    setResetMessage(t("login.resetSent"));
   };
 
   return (
@@ -70,15 +84,13 @@ export default function AdminLoginPage() {
             height={56}
             className="mx-auto mb-4"
           />
-          <h1 className="page-title">管理者ログイン</h1>
-          <p className="page-desc">
-            管理機能を利用するにはログインしてください。
-          </p>
+          <h1 className="page-title">{t("login.title")}</h1>
+          <p className="page-desc">{t("login.description")}</p>
         </div>
 
         <div className="mt-8 space-y-4">
           <div>
-            <label className="label">メールアドレス</label>
+            <label className="label">{t("login.email")}</label>
             <input
               className="input"
               placeholder="admin@example.com"
@@ -89,7 +101,7 @@ export default function AdminLoginPage() {
           </div>
 
           <div>
-            <label className="label">パスワード</label>
+            <label className="label">{t("login.password")}</label>
             <input
               className="input"
               placeholder="••••••••"
@@ -99,6 +111,22 @@ export default function AdminLoginPage() {
             />
           </div>
 
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-gray-500">{t("login.languageNote")}</p>
+            <select
+              className="text-xs text-gray-500"
+              aria-label={t("login.languageLabel")}
+              value={locale}
+              onChange={(e) => handleTempLanguageChange(e.target.value)}
+            >
+              {LOCALES.map((locale) => (
+                <option key={locale} value={locale}>
+                  {LOCALE_LABELS[locale]}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {error && <p className="banner banner-error">{error}</p>}
           {resetMessage && <p className="banner banner-ok">{resetMessage}</p>}
 
@@ -106,12 +134,12 @@ export default function AdminLoginPage() {
             onClick={handleLogin}
             className="btn btn-primary btn-lg w-full"
           >
-            ログイン
+            {t("login.submit")}
           </button>
 
           <div className="text-center">
             <button onClick={handleResetRequest} className="text-link">
-              パスワードを忘れた場合
+              {t("login.forgotPassword")}
             </button>
           </div>
         </div>

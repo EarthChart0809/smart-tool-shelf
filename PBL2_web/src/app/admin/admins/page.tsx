@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faEnvelope, faTrashCan } from "@fortawesome/free-solid-svg-icons";
+import { useApiError, useT } from "@/lib/i18n/client";
 
 interface Admin {
   id: string;
@@ -12,7 +13,39 @@ interface Admin {
   createdAt: string;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isAdmin(value: unknown): value is Admin {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.name === "string" &&
+    typeof value.email === "string" &&
+    typeof value.passwordSet === "boolean" &&
+    typeof value.createdAt === "string"
+  );
+}
+
+function isAdminList(value: unknown): value is Admin[] {
+  return Array.isArray(value) && value.every(isAdmin);
+}
+
+function isApiErrorPayload(
+  value: unknown,
+): value is { code?: string; message?: string } {
+  return (
+    isRecord(value) &&
+    (!("code" in value) || typeof value.code === "string") &&
+    (!("message" in value) || typeof value.message === "string")
+  );
+}
+
 export default function AdminAdminsPage() {
+  const t = useT();
+  const apiError = useApiError();
+
   const [admins, setAdmins] = useState<Admin[]>([]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -25,17 +58,24 @@ export default function AdminAdminsPage() {
 
   const load = async () => {
     const response = await fetch("/api/admin/admins");
-    const data = await response.json().catch(() => ({
-      success: false,
-      message: "サーバーエラーが発生しました。",
-    }));
+    const data: unknown = await response.json().catch(() => null);
 
-    if (!response.ok || !data.success) {
-      alert(data.message ?? "削除に失敗しました。");
+    if (!response.ok) {
+      alert(
+        apiError(
+          response.status,
+          isApiErrorPayload(data) ? data : null,
+        ),
+      );
       return;
     }
 
-    setAdmins(data.admins);
+    if (!isAdminList(data)) {
+      alert(t("errors.generic"));
+      return;
+    }
+
+    setAdmins(data);
   };
 
   const handleInvite = async () => {
@@ -50,22 +90,22 @@ export default function AdminAdminsPage() {
 
     const data = await response.json().catch(() => ({
       success: false,
-      message: "サーバーエラーが発生しました。",
+      message: t("errors.generic"),
     }));
 
     if (!response.ok || !data.success) {
-      setError(data.message ?? "招待に失敗しました。");
+      setError(apiError(response.status, data));
       return;
     }
 
-    setMessage(`${email} に招待メールを送信しました。`);
+    setMessage(t("admins.inviteSent", { email }));
     setName("");
     setEmail("");
     await load();
   };
 
   const handleDelete = async (id: string, name: string) => {
-    if (!confirm(`${name} さんを管理者から削除しますか？`)) return;
+    if (!confirm(t("admins.confirmDelete", { name }))) return;
 
     const response = await fetch(`/api/admin/admins/${id}`, {
       method: "DELETE",
@@ -73,11 +113,11 @@ export default function AdminAdminsPage() {
 
     const data = await response.json().catch(() => ({
       success: false,
-      message: "サーバーエラーが発生しました。",
+      message: t("errors.generic"),
     }));
 
     if (!response.ok || !data.success) {
-      alert(data.message ?? "削除に失敗しました。");
+      alert(apiError(response.status, data));
       return;
     }
 
@@ -86,28 +126,26 @@ export default function AdminAdminsPage() {
 
   return (
     <main className="container-app max-w-3xl py-8">
-      <h1 className="page-title">管理者管理</h1>
-      <p className="page-desc">
-        管理画面にログインできる管理者を招待・削除できます。
-      </p>
+      <h1 className="page-title">{t("admins.title")}</h1>
+      <p className="page-desc">{t("admins.description")}</p>
 
       <section className="panel mt-6">
         <div className="panel-head">
-          <h2 className="section-title">新しい管理者を招待</h2>
+          <h2 className="section-title">{t("admins.inviteTitle")}</h2>
         </div>
         <div className="panel-body space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label">氏名</label>
+              <label className="label">{t("admins.name")}</label>
               <input
                 className="input"
-                placeholder="例：山田 太郎"
+                placeholder={t("admins.namePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
             <div>
-              <label className="label">メールアドレス</label>
+              <label className="label">{t("admins.email")}</label>
               <input
                 className="input"
                 placeholder="admin@example.com"
@@ -123,7 +161,7 @@ export default function AdminAdminsPage() {
 
           <button onClick={handleInvite} className="btn btn-primary">
             <FontAwesomeIcon icon={faEnvelope} />
-            招待メールを送信
+            {t("admins.inviteSubmit")}
           </button>
         </div>
       </section>
@@ -131,7 +169,7 @@ export default function AdminAdminsPage() {
       <section className="panel mt-5">
         <div className="panel-head">
           <h2 className="section-title">
-            管理者一覧
+            {t("admins.listTitle")}
             <span className="count">{admins.length}</span>
           </h2>
         </div>
@@ -146,7 +184,7 @@ export default function AdminAdminsPage() {
                 {admin.name}
                 {!admin.passwordSet && (
                   <span className="badge badge-warn">
-                    招待中(パスワード未設定)
+                    {t("admins.pendingInvite")}
                   </span>
                 )}
               </p>
@@ -158,7 +196,7 @@ export default function AdminAdminsPage() {
               className="btn btn-danger btn-sm flex-none"
             >
               <FontAwesomeIcon icon={faTrashCan} />
-              削除
+              {t("admins.delete")}
             </button>
           </div>
         ))}
