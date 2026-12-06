@@ -51,6 +51,7 @@ model UserProfile {
   passwordSet  Boolean  @default(false)
   language    String   @default("ja")
   createdAt DateTime @default(now())
+  pushSubscriptions PushSubscription[]
 }
 
 model AuditLog {
@@ -70,4 +71,17 @@ model DrawerState {
   isOpen     Boolean   @default(false)
   lastSeenAt DateTime  @default(now())
   openedAt   DateTime? // 開いた時刻（閉まっている間は null）。開きっぱなしの検知に使う
+}
+
+model PushSubscription {
+  id        Int         @id @default(autoincrement())
+  userId    String
+  endpoint  String      @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime    @default(now())
+  user      UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

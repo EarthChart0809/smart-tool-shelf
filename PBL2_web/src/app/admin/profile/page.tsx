@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import PwaInstallCard from "@/app/_components/pwa/PwaInstallCard";
+import PushNotificationCard from "@/app/_components/pwa/PushNotificationCard";
 import {
   useApiError,
   useI18n,
@@ -151,6 +153,8 @@ export default function AdminProfilePage() {
     <main className="container-app max-w-3xl py-8">
       <h1 className="page-title">{t("profile.title")}</h1>
       <p className="page-desc">{t("profile.description")}</p>
+      <PwaInstallCard />
+      <PushNotificationCard />
 
       <section className="panel mt-6">
         <div className="panel-head">
