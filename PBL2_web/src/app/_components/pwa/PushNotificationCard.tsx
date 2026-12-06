@@ -53,6 +53,8 @@ export default function PushNotificationCard() {
   const [devices, setDevices] = useState<RegisteredDevice[]>([]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [testMessage, setTestMessage] = useState("");
   const [error, setError] = useState("");
 
   const loadDevices = useCallback(async () => {
@@ -166,6 +168,37 @@ export default function PushNotificationCard() {
     }
   };
 
+    const handleTest = async (delaySeconds: 0 | 10) => {
+    setError("");
+    setTestMessage("");
+    setTesting(true);
+
+    try {
+      const response = await fetch("/api/admin/push/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ delaySeconds }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        setError(apiError(response.status, data));
+        return;
+      }
+
+      setTestMessage(
+        delaySeconds > 0
+          ? t("push.testScheduled", { seconds: delaySeconds })
+          : t("push.testSent", { count: data.sent }),
+      );
+    } catch {
+      setError(t("errors.network"));
+    } finally {
+      setTesting(false);
+    }
+  };
+
   const isEnabled = permission === "granted" && currentEndpoint !== null;
   const isDenied = permission === "denied";
 
@@ -229,6 +262,37 @@ export default function PushNotificationCard() {
 
           {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
           {message && <p className="mt-3 text-sm text-green-700">{message}</p>}
+
+            {isEnabled && (
+            <div className="mt-5 border-t pt-4">
+              <h3 className="mb-1 text-sm font-bold">
+                {t("push.testSectionTitle")}
+              </h3>
+              <p className="mb-3 text-xs text-gray-500">{t("push.testHelp")}</p>
+
+              <div className="flex flex-wrap gap-3">
+                <button
+                  onClick={() => handleTest(0)}
+                  disabled={testing}
+                  className="rounded bg-green-700 px-4 py-2 text-sm text-white disabled:opacity-50"
+                >
+                  {t("push.testSendNow")}
+                </button>
+
+                <button
+                  onClick={() => handleTest(10)}
+                  disabled={testing}
+                  className="rounded bg-purple-700 px-4 py-2 text-sm text-white disabled:opacity-50"
+                >
+                  {t("push.testSendDelayed")}
+                </button>
+              </div>
+
+              {testMessage && (
+                <p className="mt-3 text-sm text-green-700">{testMessage}</p>
+              )}
+            </div>
+          )}
 
           <div className="mt-5 border-t pt-4">
             <h3 className="mb-2 text-sm font-bold">{t("push.devicesTitle")}</h3>

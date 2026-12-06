@@ -266,5 +266,14 @@
   "push.devicesEmpty": "ยังไม่มีอุปกรณ์ที่ลงทะเบียน",
   "push.thisDevice": "อุปกรณ์เครื่องนี้",
   "push.registeredAt": "ลงทะเบียนเมื่อ",
-  "errors.INVALID_SUBSCRIPTION": "ข้อมูลการลงทะเบียนการแจ้งเตือนไม่ถูกต้อง"
+  "errors.INVALID_SUBSCRIPTION": "ข้อมูลการลงทะเบียนการแจ้งเตือนไม่ถูกต้อง",
+  "push.testSectionTitle": "การแจ้งเตือนทดสอบ",
+  "push.testHelp": "หลังกดปุ่ม \"ส่งในอีก 10 วินาที\" ให้ปิดแอป (หรือล็อกหน้าจอ) ทันที เพื่อตรวจสอบว่าการแจ้งเตือนเข้ามาขณะที่แอปปิดอยู่หรือไม่",
+  "push.testSendNow": "ส่งทันที",
+  "push.testSendDelayed": "ส่งในอีก 10 วินาที",
+  "push.testSent": "ส่งการแจ้งเตือนทดสอบแล้ว (บริการพุชรับไว้ {count} รายการ)",
+  "push.testScheduled": "จะส่งในอีก {seconds} วินาที กรุณาปิดแอปทันที",
+  "push.testNotificationTitle": "การแจ้งเตือนทดสอบ",
+  "push.testNotificationBody": "การแจ้งเตือนทำงานปกติ",
+  "errors.NO_SUBSCRIPTION": "บัญชีนี้ยังไม่มีอุปกรณ์ที่ลงทะเบียน กรุณาเปิดการแจ้งเตือนก่อน"
 }

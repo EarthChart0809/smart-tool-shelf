@@ -266,5 +266,14 @@
   "push.devicesEmpty": "登録されている端末はありません。",
   "push.thisDevice": "この端末",
   "push.registeredAt": "登録日時",
-  "errors.INVALID_SUBSCRIPTION": "通知の登録情報が正しくありません。"
+  "errors.INVALID_SUBSCRIPTION": "通知の登録情報が正しくありません。",
+  "push.testSectionTitle": "テスト通知",
+  "push.testHelp": "「10秒後に送る」を押したら、すぐにアプリを閉じる(またはロック画面にする)と、アプリが閉じた状態で届くかを確認できます。",
+  "push.testSendNow": "今すぐ送る",
+  "push.testSendDelayed": "10秒後に送る",
+  "push.testSent": "テスト通知を送信しました(プッシュサービスが受け付けた件数: {count}件)。",
+  "push.testScheduled": "{seconds}秒後に送信します。今すぐアプリを閉じてください。",
+  "push.testNotificationTitle": "テスト通知",
+  "push.testNotificationBody": "通知は正常に届いています。",
+  "errors.NO_SUBSCRIPTION": "このアカウントに登録された端末がありません。先に通知を有効にしてください。"
 }

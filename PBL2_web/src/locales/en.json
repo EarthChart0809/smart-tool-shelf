@@ -266,5 +266,14 @@
   "push.devicesEmpty": "No devices are registered.",
   "push.thisDevice": "This device",
   "push.registeredAt": "Registered",
-  "errors.INVALID_SUBSCRIPTION": "The notification registration data is invalid."
+  "errors.INVALID_SUBSCRIPTION": "The notification registration data is invalid.",
+  "push.testSectionTitle": "Test notification",
+  "push.testHelp": "After pressing \"Send in 10 seconds\", close the app (or lock the screen) right away to check that the notification arrives while the app is closed.",
+  "push.testSendNow": "Send now",
+  "push.testSendDelayed": "Send in 10 seconds",
+  "push.testSent": "Test notification sent (accepted by the push service: {count}).",
+  "push.testScheduled": "It will be sent in {seconds} seconds. Close the app now.",
+  "push.testNotificationTitle": "Test notification",
+  "push.testNotificationBody": "Notifications are working correctly.",
+  "errors.NO_SUBSCRIPTION": "No devices are registered for this account. Please turn on notifications first."
 }
