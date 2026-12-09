@@ -31,3 +31,6 @@ export function isLocale(value: unknown): value is Locale {
 export function toLocale(value: unknown): Locale {
   return isLocale(value) ? value : DEFAULT_LOCALE;
 }
+
+// 日時の表示に使うタイムゾーン(工場の所在地)
+export const APP_TIME_ZONE = "Asia/Tokyo";

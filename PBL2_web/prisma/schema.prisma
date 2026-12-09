@@ -85,3 +85,26 @@ model PushSubscription {
 
   @@index([userId])
 }
+
+model Alert {
+  id         Int       @id @default(autoincrement())
+  type       String    // RETURN_OVERDUE | DRAWER_OPEN | SENSOR_OFFLINE
+  dedupeKey  String    @unique
+  params     String    // 文面の材料(JSON)。文章そのものは保存しない
+  status     String    @default("ACTIVE") // ACTIVE | RESOLVED
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  pushedAt   DateTime? // プッシュ送信を試みた時刻(null = 未送信)
+  pushSent   Int       @default(0) // プッシュサービスが受け付けた件数
+  pushFailed Int       @default(0)
+
+  @@index([status, createdAt])
+}
+
+model AlertSettings {
+  id                   Int      @id @default(1)
+  returnOverdueMinutes Int      @default(480) // 返却忘れ: 貸出からの経過時間(分)
+  drawerOpenSeconds    Int      @default(120) // 開けっ放し: 開いてからの経過時間(秒)
+  sensorOfflineSeconds Int      @default(60)  // 通信異常: 最後の通信からの経過時間(秒)
+  updatedAt            DateTime @updatedAt
+}

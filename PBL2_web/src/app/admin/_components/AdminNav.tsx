@@ -31,6 +31,7 @@ const NAV_ITEMS = [
   { href: "/admin/audit-log", labelKey: "nav.auditLog", icon: faClipboardList },
   { href: "/admin/admins", labelKey: "nav.admins", icon: faUserShield },
   { href: "/admin/profile", labelKey: "nav.settings", icon: faGear },
+  { href: "/admin/alerts", labelKey: "nav.alerts", icon: faClipboardList },
 ] as const;
 
 export default function AdminNav() {

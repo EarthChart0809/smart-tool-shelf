@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { resolveAlertsByPrefix } from "@/lib/alerts/service";
+import { drawerOpenPrefix } from "@/lib/alerts/keys";
 import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -46,33 +48,52 @@ export async function POST(request: NextRequest) {
 
   const now = new Date();
 
-  // 「閉 → 開」に変わった瞬間だけ開いた時刻を記録する。開いたままなら元の時刻を残し、閉じたら消す
-  const previous = await prisma.drawerState.findMany({
+  const previousRows = await prisma.drawerState.findMany({
     where: { boxId: { in: entries.map((entry) => entry.boxId) } },
   });
-  const previousById = new Map(previous.map((row) => [row.boxId, row]));
+
+  const previous = new Map(previousRows.map((row) => [row.boxId, row]));
 
   await prisma.$transaction(
     entries.map((entry) => {
-      const before = previousById.get(entry.boxId);
-      const openedAt = !entry.isOpen
-        ? null
-        : before?.isOpen && before.openedAt
-          ? before.openedAt
-          : now;
+      const prev = previous.get(entry.boxId);
+
+      // 開いた時刻は「閉→開に変わった瞬間」だけ記録する。
+      // 開いている間の定期報告では更新しないので、経過時間を正しく数えられる
+      let openedAt: Date | null;
+
+      if (!entry.isOpen) {
+        openedAt = null;
+      } else if (prev?.isOpen && prev.openedAt) {
+        openedAt = prev.openedAt;
+      } else {
+        openedAt = now;
+      }
 
       return prisma.drawerState.upsert({
         where: { boxId: entry.boxId },
         create: {
           boxId: entry.boxId,
           isOpen: entry.isOpen,
-          lastSeenAt: now,
           openedAt,
+          lastSeenAt: now,
         },
-        update: { isOpen: entry.isOpen, lastSeenAt: now, openedAt },
+        update: { isOpen: entry.isOpen, openedAt, lastSeenAt: now },
       });
     }),
   );
+
+  // 開→閉に変わった引き出しの警告を、その場で解消する
+  // (失敗しても受信自体は成功させる。取りこぼしは次回の検知で解消される)
+  for (const entry of entries) {
+    if (!entry.isOpen && previous.get(entry.boxId)?.isOpen) {
+      try {
+        await resolveAlertsByPrefix(drawerOpenPrefix(entry.boxId));
+      } catch (error) {
+        console.error("[alert] 警告の解消に失敗しました", error);
+      }
+    }
+  }
 
   return NextResponse.json({ success: true });
 }
