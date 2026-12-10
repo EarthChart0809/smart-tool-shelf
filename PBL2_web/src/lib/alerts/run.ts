@@ -1,8 +1,13 @@
-import { checkDrawerOpen, checkReturnOverdue } from "./detect";
+import {
+  checkDrawerOpen,
+  checkReturnOverdue,
+  checkSensorOffline,
+} from "./detect";
 
 export async function runAlertChecks() {
-  const returnOverdue = await checkReturnOverdue();
+  const sensorOffline = await checkSensorOffline();
   const drawerOpen = await checkDrawerOpen();
+  const returnOverdue = await checkReturnOverdue();
 
-  return { returnOverdue, drawerOpen };
+  return { returnOverdue, drawerOpen, sensorOffline };
 }

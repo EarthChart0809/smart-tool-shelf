@@ -102,9 +102,10 @@ model Alert {
 }
 
 model AlertSettings {
-  id                   Int      @id @default(1)
-  returnOverdueMinutes Int      @default(480) // 返却忘れ: 貸出からの経過時間(分)
-  drawerOpenSeconds    Int      @default(120) // 開けっ放し: 開いてからの経過時間(秒)
-  sensorOfflineSeconds Int      @default(60)  // 通信異常: 最後の通信からの経過時間(秒)
-  updatedAt            DateTime @updatedAt
+  id                   Int       @id @default(1)
+  returnOverdueMinutes Int       @default(480)
+  drawerOpenSeconds    Int       @default(120)
+  sensorOfflineSeconds Int       @default(60)
+  lastCronRunAt        DateTime? // 自動実行(cron)が最後に動いた時刻
+  updatedAt            DateTime  @updatedAt
 }

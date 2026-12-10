@@ -20,14 +20,25 @@ export async function GET(request: NextRequest) {
   const status = request.nextUrl.searchParams.get("status");
   const where = status === "ACTIVE" || status === "RESOLVED" ? { status } : {};
 
-  const [alerts, activeCount] = await Promise.all([
+  const [alerts, activeCount, settings] = await Promise.all([
     prisma.alert.findMany({
       where,
       orderBy: { createdAt: "desc" },
       take: 100,
     }),
     prisma.alert.count({ where: { status: "ACTIVE" } }),
+    prisma.alertSettings.findUnique({ where: { id: 1 } }),
   ]);
 
-  return NextResponse.json({ alerts, activeCount });
+  const lastCronRunAt = settings?.lastCronRunAt ?? null;
+
+  return NextResponse.json({
+    alerts,
+    activeCount,
+    lastCronRunAt,
+    // 自動実行が最後に動いてから何分経ったか(一度も動いていなければ null)
+    cronAgeMinutes: lastCronRunAt
+      ? Math.floor((Date.now() - lastCronRunAt.getTime()) / 60_000)
+      : null,
+  });
 }

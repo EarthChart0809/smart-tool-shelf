@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { runAlertChecks } from "@/lib/alerts/run";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -23,8 +24,15 @@ async function handle(request: NextRequest) {
     return NextResponse.json({ success: false }, { status: 401 });
   }
 
-  try {
+    try {
     const result = await runAlertChecks();
+
+    // 自動実行が動いていることを記録する(画面で、止まっていないかを確認できる)
+    await prisma.alertSettings.updateMany({
+      where: { id: 1 },
+      data: { lastCronRunAt: new Date() },
+    });
+
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
     console.error("[cron] 検知に失敗しました", error);

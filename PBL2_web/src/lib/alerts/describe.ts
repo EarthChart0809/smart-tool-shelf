@@ -23,6 +23,9 @@ const TEXT_KEYS = {
 
 export function formatDuration(totalMinutes: number, t: Translate): string {
   const minutes = Math.max(0, Math.round(totalMinutes));
+
+  if (minutes < 1) return t("duration.lessThanMinute");
+
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
 

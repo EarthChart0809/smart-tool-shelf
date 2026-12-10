@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useApiError, useI18n, useT } from "@/lib/i18n/client";
 import { describeAlert } from "@/lib/alerts/describe";
@@ -19,6 +20,9 @@ interface AlertItem {
 
 type Filter = "ACTIVE" | "RESOLVED" | "ALL";
 
+// 自動実行は1分ごとなので、これだけ更新されなければ止まっているとみなす
+const CRON_STALE_MINUTES = 5;
+
 export default function AdminAlertsPage() {
   const t = useT();
   const apiError = useApiError();
@@ -27,9 +31,13 @@ export default function AdminAlertsPage() {
   const [filter, setFilter] = useState<Filter>("ACTIVE");
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [activeCount, setActiveCount] = useState(0);
+  const [lastCronRunAt, setLastCronRunAt] = useState<string | null>(null);
+  const [cronAgeMinutes, setCronAgeMinutes] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
-  const [testMessage, setTestMessage] = useState("");
-  const [testError, setTestError] = useState("");
+
+  const [running, setRunning] = useState(false);
+  const [runMessage, setRunMessage] = useState("");
+  const [runError, setRunError] = useState("");
 
   const load = useCallback(async () => {
     const query = filter === "ALL" ? "" : `?status=${filter}`;
@@ -42,6 +50,8 @@ export default function AdminAlertsPage() {
     const data = await response.json();
     setAlerts(data.alerts);
     setActiveCount(data.activeCount);
+    setLastCronRunAt(data.lastCronRunAt);
+    setCronAgeMinutes(data.cronAgeMinutes);
     setLoaded(true);
   }, [filter]);
 
@@ -76,73 +86,62 @@ export default function AdminAlertsPage() {
     return t("alerts.pushAllFailed");
   };
 
-  const runTest = async (payload: Record<string, string>) => {
-    setTestError("");
-    setTestMessage("");
+  const runDetection = async () => {
+    setRunError("");
+    setRunMessage("");
+    setRunning(true);
 
-    const response = await fetch("/api/admin/alerts/test", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    try {
+      const response = await fetch("/api/admin/alerts/run", { method: "POST" });
+      const data = await response.json().catch(() => null);
 
-    const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setRunError(apiError(response.status, data));
+        return;
+      }
 
-    if (!response.ok) {
-      setTestError(apiError(response.status, data));
-      return;
-    }
+      const returnResult = data.returnOverdue;
+      const drawerResult = data.drawerOpen;
+      const sensorResult = data.sensorOffline;
 
-    if (payload.action === "dedupe") {
-      setTestMessage(
-        t("alerts.testDedupeResult", {
-          first: t(data.first ? "alerts.created" : "alerts.skipped"),
-          second: t(data.second ? "alerts.created" : "alerts.skipped"),
-        }),
+      const sensorStatus = !sensorResult.monitored
+        ? t("alerts.sensorStatusNone")
+        : sensorResult.offline
+          ? t("alerts.sensorStatusOffline")
+          : t("alerts.sensorStatusOk");
+
+      setRunMessage(
+        [
+          t("alerts.runResultSensor", {
+            status: sensorStatus,
+            created: sensorResult.created,
+            resolved: sensorResult.resolved,
+          }),
+          t("alerts.runResultDrawer", {
+            open: drawerResult.openCount,
+            created: drawerResult.created,
+            resolved: drawerResult.resolved,
+            stale: drawerResult.staleSkipped,
+          }),
+          t("alerts.runResult", {
+            overdue: returnResult.overdueCount,
+            created: returnResult.created,
+            resolved: returnResult.resolved,
+            pending: returnResult.pending,
+          }),
+        ].join("\n"),
       );
-    } else {
-      setTestMessage(t("alerts.testDone"));
-    }
 
-    await load();
+      await load();
+    } catch {
+      setRunError(t("errors.network"));
+    } finally {
+      setRunning(false);
+    }
   };
 
-    const runDetection = async () => {
-    setTestError("");
-    setTestMessage("");
-
-    const response = await fetch("/api/admin/alerts/run", { method: "POST" });
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      setTestError(apiError(response.status, data));
-      return;
-    }
-
-    const result = data.returnOverdue;
-
-        const returnResult = data.returnOverdue;
-    const drawerResult = data.drawerOpen;
-
-    setTestMessage(
-      [
-        t("alerts.runResult", {
-          overdue: returnResult.overdueCount,
-          created: returnResult.created,
-          resolved: returnResult.resolved,
-          pending: returnResult.pending,
-        }),
-        t("alerts.runResultDrawer", {
-          open: drawerResult.openCount,
-          created: drawerResult.created,
-          resolved: drawerResult.resolved,
-          stale: drawerResult.staleSkipped,
-        }),
-      ].join("\n"),
-    );
-
-    await load();
-  };
+  const cronIsStale =
+    cronAgeMinutes === null || cronAgeMinutes >= CRON_STALE_MINUTES;
 
   const tabs: { value: Filter; label: string }[] = [
     { value: "ACTIVE", label: `${t("alerts.tabActive")} (${activeCount})` },
@@ -152,7 +151,58 @@ export default function AdminAlertsPage() {
 
   return (
     <main className="mx-auto max-w-3xl p-6">
-      <h1 className="mb-6 text-3xl font-bold">{t("alerts.title")}</h1>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">{t("alerts.title")}</h1>
+
+        <div className="flex items-center gap-3">
+          <Link
+            href="/admin/alerts/settings"
+            className="text-sm text-blue-700 underline"
+          >
+            {t("alerts.settingsLink")}
+          </Link>
+
+          <button
+            onClick={runDetection}
+            disabled={running}
+            className="rounded bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50"
+          >
+            {t("alerts.runDetection")}
+          </button>
+        </div>
+      </div>
+
+      {loaded && (
+        <div
+          className={`mb-4 rounded-lg border p-3 text-sm ${
+            cronIsStale
+              ? "border-orange-300 bg-orange-50 text-orange-800"
+              : "bg-white text-gray-600"
+          }`}
+        >
+          <p>
+            {t("alerts.lastCron")}:{" "}
+            {lastCronRunAt
+              ? formatDateTime(lastCronRunAt, locale)
+              : t("alerts.lastCronNever")}
+          </p>
+
+          {cronIsStale && (
+            <p className="mt-1 font-bold">
+              {cronAgeMinutes === null
+                ? t("alerts.cronNeverWarning")
+                : t("alerts.cronStaleWarning", { minutes: cronAgeMinutes })}
+            </p>
+          )}
+        </div>
+      )}
+
+      {runError && <p className="mb-4 text-sm text-red-600">{runError}</p>}
+      {runMessage && (
+        <p className="mb-4 whitespace-pre-line rounded-lg border bg-white p-3 text-sm text-green-700">
+          {runMessage}
+        </p>
+      )}
 
       <div className="mb-4 flex flex-wrap gap-2">
         {tabs.map((tab) => (
@@ -227,71 +277,6 @@ export default function AdminAlertsPage() {
           );
         })}
       </div>
-
-      <details className="mt-8 rounded-lg border bg-white p-4">
-        <summary className="cursor-pointer text-sm font-bold">
-          {t("alerts.testTitle")}
-        </summary>
-
-        <p className="mb-3 mt-2 text-xs text-gray-500">
-          {t("alerts.testHelp")}
-        </p>
-
-        <div className="flex flex-wrap gap-2">
-                      <button
-            onClick={runDetection}
-            className="rounded bg-blue-700 px-3 py-2 text-xs text-white"
-          >
-            {t("alerts.runDetection")}
-          </button>
-          <button
-            onClick={() => runTest({ action: "create", type: "RETURN_OVERDUE" })}
-            className="rounded bg-gray-700 px-3 py-2 text-xs text-white"
-          >
-            {t("alerts.testCreateReturn")}
-          </button>
-
-          <button
-            onClick={() => runTest({ action: "create", type: "DRAWER_OPEN" })}
-            className="rounded bg-gray-700 px-3 py-2 text-xs text-white"
-          >
-            {t("alerts.testCreateDrawer")}
-          </button>
-
-          <button
-            onClick={() => runTest({ action: "create", type: "SENSOR_OFFLINE" })}
-            className="rounded bg-gray-700 px-3 py-2 text-xs text-white"
-          >
-            {t("alerts.testCreateSensor")}
-          </button>
-
-          <button
-            onClick={() => runTest({ action: "dedupe" })}
-            className="rounded bg-purple-700 px-3 py-2 text-xs text-white"
-          >
-            {t("alerts.testDedupe")}
-          </button>
-
-          <button
-            onClick={() => runTest({ action: "resolve" })}
-            className="rounded bg-green-700 px-3 py-2 text-xs text-white"
-          >
-            {t("alerts.testResolve")}
-          </button>
-
-          <button
-            onClick={() => runTest({ action: "cleanup" })}
-            className="rounded bg-red-700 px-3 py-2 text-xs text-white"
-          >
-            {t("alerts.testCleanup")}
-          </button>
-        </div>
-
-        {testError && <p className="mt-3 text-sm text-red-600">{testError}</p>}
-        {testMessage && (
-          <p className="mt-3 whitespace-pre-line mt-3 text-sm text-green-700">{testMessage}</p>
-        )}
-      </details>
     </main>
   );
 }

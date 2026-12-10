@@ -3,6 +3,8 @@ import { resolveAlertsByPrefix } from "@/lib/alerts/service";
 import { drawerOpenPrefix } from "@/lib/alerts/keys";
 import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { getAlertSettings } from "@/lib/alerts/settings";
+import { SENSOR_OFFLINE_PREFIX } from "@/lib/alerts/keys";
 
 function isValidDeviceKey(provided: string | null) {
   const expected = process.env.DEVICE_API_KEY;
@@ -82,6 +84,24 @@ export async function POST(request: NextRequest) {
       });
     }),
   );
+
+    // 通信が途絶えていた状態から復旧した場合は、通信異常の警告をすぐに解消する
+  // (失敗しても受信自体は成功させる。取りこぼしは次回の検知で解消される)
+  try {
+    if (previousRows.length > 0) {
+      const settings = await getAlertSettings();
+
+      const previousLatest = Math.max(
+        ...previousRows.map((row) => row.lastSeenAt.getTime()),
+      );
+
+      if (now.getTime() - previousLatest > settings.sensorOfflineSeconds * 1000) {
+        await resolveAlertsByPrefix(SENSOR_OFFLINE_PREFIX);
+      }
+    }
+  } catch (error) {
+    console.error("[alert] 通信異常の解消に失敗しました", error);
+  }
 
   // 開→閉に変わった引き出しの警告を、その場で解消する
   // (失敗しても受信自体は成功させる。取りこぼしは次回の検知で解消される)

@@ -28,6 +28,7 @@ const ACTION_LABELS: Record<string, MessageKey> = {
   TOOL_BULK_IMPORT: "auditLog.action.TOOL_BULK_IMPORT",
   ADMIN_INVITE: "auditLog.action.ADMIN_INVITE",
   ADMIN_DELETE: "auditLog.action.ADMIN_DELETE",
+  ALERT_SETTINGS_UPDATE: "auditLog.action.ALERT_SETTINGS_UPDATE",
 };
 
 export default function AuditLogPage() {

@@ -10,6 +10,8 @@ import {
   returnOverdueKey,
   drawerOpenKey,
   drawerOpenPrefix,
+  SENSOR_OFFLINE_PREFIX,
+  sensorOfflineKey,
 } from "./keys";
 
 // 1回の検知で作る通知の上限(過去分が一斉に通知されるのを防ぐ)。残りは次回に回る
@@ -172,5 +174,59 @@ export async function checkDrawerOpen(now = new Date()) {
     created,
     resolved,
     staleSkipped,
+  };
+}
+
+export async function checkSensorOffline(now = new Date()) {
+  const settings = await getAlertSettings();
+  const limitMs = settings.sensorOfflineSeconds * 1000;
+
+  const latest = await prisma.drawerState.aggregate({
+    _max: { lastSeenAt: true },
+  });
+
+  const lastSeenAt = latest._max.lastSeenAt;
+
+  // 一度も通信がない = 監視するセンサーがまだ無い。通知しない
+  if (!lastSeenAt) {
+    return {
+      thresholdSeconds: settings.sensorOfflineSeconds,
+      monitored: false,
+      offline: false,
+      created: 0,
+      resolved: 0,
+    };
+  }
+
+  const silentMs = now.getTime() - lastSeenAt.getTime();
+
+  // 通信が届いている → 警告中の通信異常を解消する
+  if (silentMs <= limitMs) {
+    const resolved = await resolveAlertsByPrefix(SENSOR_OFFLINE_PREFIX);
+
+    return {
+      thresholdSeconds: settings.sensorOfflineSeconds,
+      monitored: true,
+      offline: false,
+      created: 0,
+      resolved,
+    };
+  }
+
+  const result = await createAlertOnce({
+    type: "SENSOR_OFFLINE",
+    dedupeKey: sensorOfflineKey(lastSeenAt),
+    params: {
+      eventAt: lastSeenAt.toISOString(),
+      elapsedMinutes: Math.floor(silentMs / 60_000),
+    },
+  });
+
+  return {
+    thresholdSeconds: settings.sensorOfflineSeconds,
+    monitored: true,
+    offline: true,
+    created: result.created ? 1 : 0,
+    resolved: 0,
   };
 }
