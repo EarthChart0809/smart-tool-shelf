@@ -115,30 +115,6 @@ export default function Home() {
     await unlockBoxes(boxRequests);
     await loadTools();
     await loadMyRentals();
-
-    try {
-      const unlockResponse = await fetch("/api/unlock", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(boxRequests),
-      });
-
-      const unlockData = await unlockResponse.json();
-
-      if (unlockData.success) {
-        setUnlockMessage(
-          "扉が開いています。工具を取り出してください(自動施錠されます)",
-        );
-        setTimeout(() => setUnlockMessage(""), 8000);
-      } else {
-        alert("解錠に失敗しました。ボックスの状態を確認してください。");
-      }
-    } catch (error) {
-      console.error(error);
-      alert("ESP32との通信に失敗しました。");
-    }
-
-    await loadTools();
   };
 
   const unlockBoxes = async (boxes: { id: number; quantity: number }[]) => {

@@ -51,6 +51,7 @@ model UserProfile {
   passwordSet  Boolean  @default(false)
   language    String   @default("ja")
   createdAt DateTime @default(now())
+  pushSubscriptions PushSubscription[]
 }
 
 model AuditLog {
@@ -70,4 +71,41 @@ model DrawerState {
   isOpen     Boolean   @default(false)
   lastSeenAt DateTime  @default(now())
   openedAt   DateTime? // 開いた時刻（閉まっている間は null）。開きっぱなしの検知に使う
+}
+
+model PushSubscription {
+  id        Int         @id @default(autoincrement())
+  userId    String
+  endpoint  String      @unique
+  p256dh    String
+  auth      String
+  userAgent String?
+  createdAt DateTime    @default(now())
+  user      UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Alert {
+  id         Int       @id @default(autoincrement())
+  type       String    // RETURN_OVERDUE | DRAWER_OPEN | SENSOR_OFFLINE
+  dedupeKey  String    @unique
+  params     String    // 文面の材料(JSON)。文章そのものは保存しない
+  status     String    @default("ACTIVE") // ACTIVE | RESOLVED
+  createdAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  pushedAt   DateTime? // プッシュ送信を試みた時刻(null = 未送信)
+  pushSent   Int       @default(0) // プッシュサービスが受け付けた件数
+  pushFailed Int       @default(0)
+
+  @@index([status, createdAt])
+}
+
+model AlertSettings {
+  id                   Int       @id @default(1)
+  returnOverdueMinutes Int       @default(480)
+  drawerOpenSeconds    Int       @default(120)
+  sensorOfflineSeconds Int       @default(60)
+  lastCronRunAt        DateTime? // 自動実行(cron)が最後に動いた時刻
+  updatedAt            DateTime  @updatedAt
 }

@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/authorization";
 import { logAction } from "@/lib/audit";
 import { NextRequest, NextResponse } from "next/server";
+import { resolveAlertByKey } from "@/lib/alerts/service";
+import { returnOverdueKey } from "@/lib/alerts/keys";
 
 export async function GET(request: NextRequest) {
   const userId = request.nextUrl.searchParams.get("userId");
@@ -144,6 +146,14 @@ export async function PATCH(request: NextRequest) {
       quantity: rental.quantity,
     },
   });
+
+    // 返却されたので、この貸出の「返却忘れ」警告を解消する
+  // (失敗しても返却自体は成功させる。取りこぼしは次回の検知で解消される)
+  try {
+    await resolveAlertByKey(returnOverdueKey(rentalId));
+  } catch (error) {
+    console.error("[alert] 警告の解消に失敗しました", error);
+  }
 
   return NextResponse.json({ success: true });
 }
