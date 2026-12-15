@@ -6,14 +6,14 @@
 // #include "secrets.h"
 
 // WebServer server(80);
-// Servo servos[4];
+// Servo servos[2];
 
-// const int SERVO_PINS[4] = {17, 18, 19, 21};
+// const int SERVO_PINS[2] = {18, 19};
 // const int SERVO_CLOSE_ANGLE = 0;
 // const int SERVO_OPEN_ANGLE = 90;
 
 // void setServoAngle(int index, int angle) {
-//     if (index < 0 || index >= 4) {
+//     if (index < 0 || index >= 2) {
 //         return;
 //     }
 
@@ -90,37 +90,6 @@
 //             </div>
 //         </div>
 
-//         <div class="servo-card">
-//             <h2>サーボ3</h2>
-//             <div class="buttons">
-//                 <form action="/servo" method="get">
-//                     <input type="hidden" name="index" value="3">
-//                     <input type="hidden" name="action" value="open">
-//                     <button type="submit">開錠</button>
-//                 </form>
-//                 <form action="/servo" method="get">
-//                     <input type="hidden" name="index" value="3">
-//                     <input type="hidden" name="action" value="close">
-//                     <button type="submit">施錠</button>
-//                 </form>
-//             </div>
-//         </div>
-
-//         <div class="servo-card">
-//             <h2>サーボ4</h2>
-//             <div class="buttons">
-//                 <form action="/servo" method="get">
-//                     <input type="hidden" name="index" value="4">
-//                     <input type="hidden" name="action" value="open">
-//                     <button type="submit">開錠</button>
-//                 </form>
-//                 <form action="/servo" method="get">
-//                     <input type="hidden" name="index" value="4">
-//                     <input type="hidden" name="action" value="close">
-//                     <button type="submit">施錠</button>
-//                 </form>
-//             </div>
-//         </div>
 //     </body>
 //     </html>
 //     )rawliteral";
@@ -137,7 +106,7 @@
 //     const int index = server.arg("index").toInt() - 1;
 //     const String action = server.arg("action");
 
-//     if (index < 0 || index >= 4) {
+//     if (index < 0 || index >= 2) {
 //         server.send(400, "text/plain", "invalid index");
 //         return;
 //     }
@@ -158,7 +127,7 @@
 // void setup() {
 //     Serial.begin(115200);
 
-//     for (int i = 0; i < 4; i++) {
+//     for (int i = 0; i < 2; i++) {
 //         servos[i].attach(SERVO_PINS[i]);
 //         servos[i].write(SERVO_CLOSE_ANGLE);
 //     }

@@ -12,11 +12,9 @@ WebServer server(80);
 
 Servo servo1;
 Servo servo2;
-Servo servo3;
 
 #define SERVO1_PIN 18
 #define SERVO2_PIN 19
-#define SERVO3_PIN 21
 #define AUTO_LOCK_MS 8000
 
 // --- リードスイッチ ---
@@ -45,7 +43,6 @@ Servo* servoFor(int id)
     {
         case 1: return &servo1;
         case 2: return &servo2;
-        case 3: return &servo3;
         default: return nullptr;
     }
 }
@@ -71,13 +68,13 @@ void lockBox(int id)
 
 void lockAll()
 {
-    for (int id = 1; id <= 3; id++) lockBox(id);
+    for (int id = 1; id <= 2; id++) lockBox(id);
 }
 
 void checkAutoLock()
 {
     unsigned long now = millis();
-    for (int id = 1; id <= 3; id++)
+    for (int id = 1; id <= 2; id++)
     {
         if (isUnlocked[id] && (now - unlockedAt[id] >= AUTO_LOCK_MS))
         {
@@ -259,11 +256,9 @@ void setup()
 
     servo1.setPeriodHertz(50);
     servo2.setPeriodHertz(50);
-    servo3.setPeriodHertz(50);
 
     servo1.attach(SERVO1_PIN, 500, 2400);
     servo2.attach(SERVO2_PIN, 500, 2400);
-    servo3.attach(SERVO3_PIN, 500, 2400);
 
     lockAll();
 
