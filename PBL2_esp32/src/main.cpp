@@ -29,10 +29,12 @@ const int REED_COUNT = 2;
 const int REED_PINS[REED_COUNT] = {25, 26};   // 引き出し1, 2
 const int REED_BOX_IDS[REED_COUNT] = {1, 2};  // アプリ側の boxId と一致させる
 
-#define SENSOR_POLL_MS 50    // 読み取り間隔
+#define SENSOR_POLL_MS 10    // 読み取り間隔
 #define DEBOUNCE_COUNT 3     // 同じ値が3回続いたら確定(チャタリング対策)
-#define HEARTBEAT_MS 2500   // 変化がなくても10秒ごとに報告
+#define HEARTBEAT_MS 2500    // 変化がなくても定期的に報告
 #define RETRY_MS 1000        // 送信失敗時の再送間隔
+
+QueueHandle_t sensorStateQueue = nullptr;
 
 bool isUnlocked[4] = {false, false, false, false};
 unsigned long unlockedAt[4] = {0, 0, 0, 0};
@@ -180,8 +182,7 @@ void sensorTask(void *)
         sameCount[i] = DEBOUNCE_COUNT;
     }
 
-    bool needSend = true; // 起動直後に現在の状態を送る
-    unsigned long lastAttempt = 0;
+    xQueueOverwrite(sensorStateQueue, stableOpen);
 
     for (;;)
     {
@@ -202,25 +203,47 @@ void sensorTask(void *)
             if (sameCount[i] >= DEBOUNCE_COUNT && raw != stableOpen[i])
             {
                 stableOpen[i] = raw;
-                needSend = true;
+                xQueueOverwrite(sensorStateQueue, stableOpen);
                 Serial.printf("drawer %d: %s\n", REED_BOX_IDS[i], raw ? "OPEN" : "CLOSED");
             }
         }
 
-        unsigned long now = millis();
-        unsigned long sinceAttempt = now - lastAttempt;
+        vTaskDelay(pdMS_TO_TICKS(SENSOR_POLL_MS));
+    }
+}
 
-        if ((needSend && sinceAttempt >= RETRY_MS) || sinceAttempt >= HEARTBEAT_MS)
+void sensorReportTask(void *)
+{
+    bool latestState[REED_COUNT] = {false, false};
+    bool haveState = false;
+    bool needSend = false;
+    bool hasAttempted = false;
+    unsigned long lastAttempt = 0;
+
+    for (;;)
+    {
+        if (xQueueReceive(sensorStateQueue, latestState, pdMS_TO_TICKS(100)) == pdTRUE)
+        {
+            haveState = true;
+            needSend = true;
+        }
+
+        unsigned long now = millis();
+        if (hasAttempted && now - lastAttempt >= HEARTBEAT_MS)
+        {
+            needSend = true;
+        }
+
+        if (haveState && needSend &&
+            (!hasAttempted || now - lastAttempt >= RETRY_MS))
         {
             lastAttempt = now;
-
-            if (postDrawerStates(stableOpen))
+            hasAttempted = true;
+            if (postDrawerStates(latestState))
             {
                 needSend = false;
             }
         }
-
-        vTaskDelay(pdMS_TO_TICKS(SENSOR_POLL_MS));
     }
 }
 
@@ -264,6 +287,13 @@ void setup()
 
     server.begin();
 
+    sensorStateQueue = xQueueCreate(1, sizeof(bool) * REED_COUNT);
+    if (sensorStateQueue == nullptr)
+    {
+        Serial.println("Failed to create sensor state queue");
+        while (true) delay(1000);
+    }
+
     xTaskCreatePinnedToCore(
         sensorTask,   // 実行する関数
         "sensorTask", // タスク名
@@ -272,6 +302,16 @@ void setup()
         1,            // 優先度
         nullptr,
         0             // コア0で実行(loop()はコア1)
+    );
+
+    xTaskCreatePinnedToCore(
+        sensorReportTask,
+        "sensorReportTask",
+        8192,
+        nullptr,
+        1,
+        nullptr,
+        0
     );
 }
 
