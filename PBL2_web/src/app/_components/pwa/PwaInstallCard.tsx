@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n/client";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faCircleCheck, faDownload } from "@fortawesome/free-solid-svg-icons";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -63,30 +65,39 @@ export default function PwaInstallCard() {
   };
 
   return (
-    <section className="mb-8 rounded-lg border bg-white p-5 shadow">
-      <h2 className="mb-1 font-bold">{t("pwa.title")}</h2>
-      <p className="mb-3 text-sm text-gray-500">{t("pwa.description")}</p>
+    <section className="panel mt-6">
+      <div className="panel-head">
+        <h2 className="section-title">{t("pwa.title")}</h2>
+        {status === "installed" && (
+          <span className="badge badge-ok">
+            <FontAwesomeIcon icon={faCircleCheck} />
+            {t("pwa.installed")}
+          </span>
+        )}
+      </div>
 
-      {status === "installed" && (
-        <p className="text-sm text-green-700">{t("pwa.installed")}</p>
-      )}
+      <div className="panel-body">
+        <p className="text-muted text-sm">{t("pwa.description")}</p>
 
-      {status === "installable" && (
-        <button
-          onClick={handleInstall}
-          className="rounded bg-blue-700 px-4 py-2 text-sm text-white"
-        >
-          {t("pwa.installButton")}
-        </button>
-      )}
+        {status === "installable" && (
+          <button onClick={handleInstall} className="btn btn-primary mt-4">
+            <FontAwesomeIcon icon={faDownload} />
+            {t("pwa.installButton")}
+          </button>
+        )}
 
-      {status === "ios" && (
-        <p className="text-sm text-gray-700">{t("pwa.iosSteps")}</p>
-      )}
+        {status === "ios" && (
+          <p className="mt-3 rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-3 text-sm">
+            {t("pwa.iosSteps")}
+          </p>
+        )}
 
-      {status === "manual" && (
-        <p className="text-sm text-gray-700">{t("pwa.manualSteps")}</p>
-      )}
+        {status === "manual" && (
+          <p className="mt-3 rounded-[var(--radius-sm)] bg-[var(--surface-2)] p-3 text-sm">
+            {t("pwa.manualSteps")}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

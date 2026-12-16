@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useApiError, useI18n, useT } from "@/lib/i18n/client";
 import { LOCALE_DATE_TAGS } from "@/lib/i18n/config";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faBell,
+  faBellSlash,
+  faMobileScreen,
+  faPaperPlane,
+} from "@fortawesome/free-solid-svg-icons";
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
@@ -168,7 +175,7 @@ export default function PushNotificationCard() {
     }
   };
 
-    const handleTest = async (delaySeconds: 0 | 10) => {
+  const handleTest = async (delaySeconds: 0 | 10) => {
     setError("");
     setTestMessage("");
     setTesting(true);
@@ -203,129 +210,141 @@ export default function PushNotificationCard() {
   const isDenied = permission === "denied";
 
   return (
-    <section className="mb-8 rounded-lg border bg-white p-5 shadow">
-      <h2 className="mb-1 font-bold">{t("push.title")}</h2>
-      <p className="mb-3 text-sm text-gray-500">{t("push.description")}</p>
+    <section className="panel mt-6">
+      <div className="panel-head">
+        <h2 className="section-title">{t("push.title")}</h2>
+        {support === "supported" && VAPID_PUBLIC_KEY && (
+          <span
+            className={`badge ${
+              isEnabled ? "badge-ok" : isDenied ? "badge-out" : "badge-muted"
+            }`}
+          >
+            {isEnabled
+              ? t("push.statusEnabled")
+              : isDenied
+                ? t("push.statusDenied")
+                : t("push.statusDisabled")}
+          </span>
+        )}
+      </div>
 
-      {support === "unsupported" && (
-        <p className="text-sm text-orange-700">{t("push.unsupported")}</p>
-      )}
+      <div className="panel-body">
+        <p className="text-muted text-sm">{t("push.description")}</p>
 
-      {support === "supported" && !VAPID_PUBLIC_KEY && (
-        <p className="text-sm text-red-600">{t("push.notConfigured")}</p>
+        {support === "unsupported" && (
+          <p className="banner banner-warn mt-3">{t("push.unsupported")}</p>
+        )}
+
+        {support === "supported" && !VAPID_PUBLIC_KEY && (
+          <p className="banner banner-error mt-3">{t("push.notConfigured")}</p>
+        )}
+
+        {support === "supported" && VAPID_PUBLIC_KEY && (
+          <>
+            {isDenied && (
+              <p className="banner banner-warn mt-3">{t("push.deniedHelp")}</p>
+            )}
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              {!isEnabled && !isDenied && (
+                <button
+                  onClick={handleEnable}
+                  disabled={busy}
+                  className="btn btn-primary"
+                >
+                  <FontAwesomeIcon icon={faBell} />
+                  {t("push.enable")}
+                </button>
+              )}
+
+              {isEnabled && (
+                <button
+                  onClick={handleDisable}
+                  disabled={busy}
+                  className="btn btn-outline"
+                >
+                  <FontAwesomeIcon icon={faBellSlash} />
+                  {t("push.disable")}
+                </button>
+              )}
+            </div>
+
+            {error && <p className="banner banner-error mt-3">{error}</p>}
+            {message && <p className="banner banner-ok mt-3">{message}</p>}
+          </>
+        )}
+      </div>
+
+      {support === "supported" && VAPID_PUBLIC_KEY && isEnabled && (
+        <div className="panel-body border-t border-[var(--line)]">
+          <h3 className="text-sm font-bold">{t("push.testSectionTitle")}</h3>
+          <p className="text-muted mt-0.5 text-xs">{t("push.testHelp")}</p>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button
+              onClick={() => handleTest(0)}
+              disabled={testing}
+              className="btn btn-outline btn-sm"
+            >
+              <FontAwesomeIcon icon={faPaperPlane} />
+              {t("push.testSendNow")}
+            </button>
+            <button
+              onClick={() => handleTest(10)}
+              disabled={testing}
+              className="btn btn-outline btn-sm"
+            >
+              <FontAwesomeIcon icon={faPaperPlane} />
+              {t("push.testSendDelayed")}
+            </button>
+          </div>
+
+          {testMessage && (
+            <p className="banner banner-ok mt-3">{testMessage}</p>
+          )}
+        </div>
       )}
 
       {support === "supported" && VAPID_PUBLIC_KEY && (
-        <>
-          <p className="mb-3 text-sm">
-            {t("push.statusLabel")}:{" "}
-            <span
-              className={
-                isEnabled
-                  ? "font-bold text-green-700"
-                  : isDenied
-                    ? "font-bold text-red-700"
-                    : "font-bold text-gray-700"
-              }
-            >
-              {isEnabled
-                ? t("push.statusEnabled")
-                : isDenied
-                  ? t("push.statusDenied")
-                  : t("push.statusDisabled")}
-            </span>
-          </p>
+        <div className="border-t border-[var(--line)]">
+          <h3 className="px-5 pt-4 pb-1 text-sm font-bold sm:px-[1.35rem]">
+            {t("push.devicesTitle")}
+            <span className="count ml-2">{devices.length}</span>
+          </h3>
 
-          {isDenied && (
-            <p className="mb-3 text-sm text-gray-600">{t("push.deniedHelp")}</p>
+          {devices.length === 0 && (
+            <p className="text-muted px-5 pb-4 text-sm sm:px-[1.35rem]">
+              {t("push.devicesEmpty")}
+            </p>
           )}
 
-          {!isEnabled && !isDenied && (
-            <button
-              onClick={handleEnable}
-              disabled={busy}
-              className="rounded bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50"
-            >
-              {t("push.enable")}
-            </button>
-          )}
-
-          {isEnabled && (
-            <button
-              onClick={handleDisable}
-              disabled={busy}
-              className="rounded bg-gray-600 px-4 py-2 text-sm text-white disabled:opacity-50"
-            >
-              {t("push.disable")}
-            </button>
-          )}
-
-          {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
-          {message && <p className="mt-3 text-sm text-green-700">{message}</p>}
-
-            {isEnabled && (
-            <div className="mt-5 border-t pt-4">
-              <h3 className="mb-1 text-sm font-bold">
-                {t("push.testSectionTitle")}
-              </h3>
-              <p className="mb-3 text-xs text-gray-500">{t("push.testHelp")}</p>
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  onClick={() => handleTest(0)}
-                  disabled={testing}
-                  className="rounded bg-green-700 px-4 py-2 text-sm text-white disabled:opacity-50"
-                >
-                  {t("push.testSendNow")}
-                </button>
-
-                <button
-                  onClick={() => handleTest(10)}
-                  disabled={testing}
-                  className="rounded bg-purple-700 px-4 py-2 text-sm text-white disabled:opacity-50"
-                >
-                  {t("push.testSendDelayed")}
-                </button>
-              </div>
-
-              {testMessage && (
-                <p className="mt-3 text-sm text-green-700">{testMessage}</p>
-              )}
-            </div>
-          )}
-
-          <div className="mt-5 border-t pt-4">
-            <h3 className="mb-2 text-sm font-bold">{t("push.devicesTitle")}</h3>
-
-            {devices.length === 0 && (
-              <p className="text-sm text-gray-500">{t("push.devicesEmpty")}</p>
-            )}
-
-            <ul className="space-y-2">
-              {devices.map((device) => (
-                <li
-                  key={device.id}
-                  className="rounded border p-3 text-xs text-gray-600"
-                >
+          <ul>
+            {devices.map((device) => (
+              <li key={device.id} className="panel-row flex items-start gap-3">
+                <FontAwesomeIcon
+                  icon={faMobileScreen}
+                  className="text-muted mt-1 w-4"
+                />
+                <div className="min-w-0 flex-1 text-xs">
                   {device.endpoint === currentEndpoint && (
-                    <span className="mb-1 inline-block rounded bg-green-100 px-2 py-0.5 text-green-800">
+                    <span className="badge badge-ok mb-1">
                       {t("push.thisDevice")}
                     </span>
                   )}
                   <p className="break-all">
                     {device.userAgent?.slice(0, 80) ?? "-"}
                   </p>
-                  <p className="text-gray-400">
+                  <p className="text-muted mt-0.5">
                     {t("push.registeredAt")}:{" "}
                     {new Date(device.createdAt).toLocaleString(
                       LOCALE_DATE_TAGS[locale],
                     )}
                   </p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

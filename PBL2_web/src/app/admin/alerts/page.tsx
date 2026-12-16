@@ -5,6 +5,17 @@ import { useCallback, useEffect, useState } from "react";
 import { useApiError, useI18n, useT } from "@/lib/i18n/client";
 import { describeAlert } from "@/lib/alerts/describe";
 import { formatDateTime } from "@/lib/i18n/format";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faBell,
+  faClockRotateLeft,
+  faDoorOpen,
+  faGear,
+  faRotate,
+  faTriangleExclamation,
+  faWifi,
+  type IconDefinition,
+} from "@fortawesome/free-solid-svg-icons";
 
 interface AlertItem {
   id: number;
@@ -19,6 +30,13 @@ interface AlertItem {
 }
 
 type Filter = "ACTIVE" | "RESOLVED" | "ALL";
+
+// 通知の種類ごとのアイコン（返却忘れ・開けっ放し・通信異常）
+const TYPE_ICONS: Record<string, IconDefinition> = {
+  RETURN_OVERDUE: faClockRotateLeft,
+  DRAWER_OPEN: faDoorOpen,
+  SENSOR_OFFLINE: faWifi,
+};
 
 // 自動実行は1分ごとなので、これだけ更新されなければ止まっているとみなす
 const CRON_STALE_MINUTES = 5;
@@ -150,133 +168,144 @@ export default function AdminAlertsPage() {
   ];
 
   return (
-    <main className="mx-auto max-w-3xl p-6">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">{t("alerts.title")}</h1>
+    <main className="container-app max-w-4xl py-8">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="page-title">{t("alerts.title")}</h1>
+          {loaded && !cronIsStale && (
+            <p className="page-desc">
+              {t("alerts.lastCron")}:{" "}
+              {lastCronRunAt
+                ? formatDateTime(lastCronRunAt, locale)
+                : t("alerts.lastCronNever")}
+            </p>
+          )}
+        </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/admin/alerts/settings"
-            className="text-sm text-blue-700 underline"
+            className="btn btn-outline btn-sm"
           >
+            <FontAwesomeIcon icon={faGear} />
             {t("alerts.settingsLink")}
           </Link>
-
           <button
             onClick={runDetection}
             disabled={running}
-            className="rounded bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50"
+            className="btn btn-outline btn-sm"
           >
+            <FontAwesomeIcon icon={faRotate} spin={running} />
             {t("alerts.runDetection")}
           </button>
         </div>
       </div>
 
-      {loaded && (
-        <div
-          className={`mb-4 rounded-lg border p-3 text-sm ${
-            cronIsStale
-              ? "border-orange-300 bg-orange-50 text-orange-800"
-              : "bg-white text-gray-600"
-          }`}
-        >
-          <p>
-            {t("alerts.lastCron")}:{" "}
-            {lastCronRunAt
-              ? formatDateTime(lastCronRunAt, locale)
-              : t("alerts.lastCronNever")}
-          </p>
-
-          {cronIsStale && (
-            <p className="mt-1 font-bold">
+      {/* 自動検知が止まっているときだけ目立たせる */}
+      {loaded && cronIsStale && (
+        <div className="banner banner-warn mt-6 items-start">
+          <FontAwesomeIcon icon={faTriangleExclamation} className="mt-0.5" />
+          <div>
+            <p className="font-bold">
               {cronAgeMinutes === null
                 ? t("alerts.cronNeverWarning")
                 : t("alerts.cronStaleWarning", { minutes: cronAgeMinutes })}
             </p>
-          )}
+            <p className="mt-0.5 text-xs">
+              {t("alerts.lastCron")}:{" "}
+              {lastCronRunAt
+                ? formatDateTime(lastCronRunAt, locale)
+                : t("alerts.lastCronNever")}
+            </p>
+          </div>
         </div>
       )}
 
-      {runError && <p className="mb-4 text-sm text-red-600">{runError}</p>}
+      {runError && <p className="banner banner-error mt-4">{runError}</p>}
       {runMessage && (
-        <p className="mb-4 whitespace-pre-line rounded-lg border bg-white p-3 text-sm text-green-700">
+        <p className="banner banner-ok mt-4 whitespace-pre-line">
           {runMessage}
         </p>
       )}
 
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="tabs mt-6" role="tablist">
         {tabs.map((tab) => (
           <button
             key={tab.value}
+            role="tab"
+            aria-selected={filter === tab.value}
             onClick={() => setFilter(tab.value)}
-            className={`rounded px-4 py-2 text-sm ${
-              filter === tab.value
-                ? "bg-blue-700 text-white"
-                : "border bg-white text-gray-700"
-            }`}
+            className={`tab ${filter === tab.value ? "tab-active" : ""}`}
           >
             {tab.label}
           </button>
         ))}
       </div>
 
-      {!loaded && <p className="text-gray-500">{t("common.loading")}</p>}
+      <section className="panel mt-4">
+        {!loaded && (
+          <p className="panel-body text-muted flex items-center justify-center gap-2 text-sm">
+            <span className="spinner" />
+            {t("common.loading")}
+          </p>
+        )}
 
-      {loaded && alerts.length === 0 && (
-        <p className="rounded-lg border bg-white p-6 text-center text-gray-500">
-          {t("alerts.empty")}
-        </p>
-      )}
+        {loaded && alerts.length === 0 && (
+          <div className="panel-body text-muted flex flex-col items-center gap-2 py-10 text-sm">
+            <FontAwesomeIcon
+              icon={faBell}
+              className="text-2xl text-[var(--muted-2)]"
+            />
+            {t("alerts.empty")}
+          </div>
+        )}
 
-      <div className="space-y-3">
-        {alerts.map((alert) => {
-          const { title, body } = describeAlert(alert, t, locale);
-          const isActive = alert.status === "ACTIVE";
+        <ul>
+          {alerts.map((alert) => {
+            const { title, body } = describeAlert(alert, t, locale);
+            const isActive = alert.status === "ACTIVE";
 
-          return (
-            <div
-              key={alert.id}
-              className={`rounded-lg border p-4 shadow ${
-                isActive ? "border-red-300 bg-red-50" : "bg-white"
-              }`}
-            >
-              <div className="mb-1 flex items-center justify-between gap-3">
-                <p className="font-bold">{title}</p>
-
+            return (
+              <li key={alert.id} className="panel-row flex gap-3.5">
                 <span
-                  className={`shrink-0 rounded px-2 py-0.5 text-xs ${
-                    isActive
-                      ? "bg-red-600 text-white"
-                      : "bg-gray-200 text-gray-700"
-                  }`}
+                  className={`icon-tile ${isActive ? "" : "icon-tile-neutral"}`}
                 >
-                  {isActive
-                    ? t("alerts.statusActive")
-                    : t("alerts.statusResolved")}
+                  <FontAwesomeIcon icon={TYPE_ICONS[alert.type] ?? faBell} />
                 </span>
-              </div>
 
-              <p className="mb-2 text-sm">{body}</p>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="font-bold">{title}</p>
+                    <span
+                      className={`badge ${isActive ? "badge-out" : "badge-muted"}`}
+                    >
+                      {isActive
+                        ? t("alerts.statusActive")
+                        : t("alerts.statusResolved")}
+                    </span>
+                  </div>
 
-              <div className="space-y-0.5 text-xs text-gray-500">
-                <p>
-                  {t("alerts.occurredAt")}:{" "}
-                  {formatDateTime(alert.createdAt, locale)}
-                </p>
+                  <p className="mt-0.5 text-sm">{body}</p>
 
-                {alert.resolvedAt && (
-                  <p>
-                    {t("alerts.resolvedAt")}:{" "}
-                    {formatDateTime(alert.resolvedAt, locale)}
+                  <p className="text-muted mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
+                    <span>
+                      {t("alerts.occurredAt")}:{" "}
+                      {formatDateTime(alert.createdAt, locale)}
+                    </span>
+                    {alert.resolvedAt && (
+                      <span>
+                        {t("alerts.resolvedAt")}:{" "}
+                        {formatDateTime(alert.resolvedAt, locale)}
+                      </span>
+                    )}
+                    <span>{pushStatusText(alert)}</span>
                   </p>
-                )}
-
-                <p>{pushStatusText(alert)}</p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </main>
   );
 }

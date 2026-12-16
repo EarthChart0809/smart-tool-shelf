@@ -3,6 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useApiError, useT } from "@/lib/i18n/client";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import {
+  faArrowLeft,
+  faClockRotateLeft,
+  faDoorOpen,
+  faWifi,
+  type IconDefinition,
+} from "@fortawesome/free-solid-svg-icons";
 
 // 入力欄は小数を許す(例: 0.5時間)ので、見た目の桁数を整える
 const toDisplay = (value: number) => String(Number(value.toFixed(2)));
@@ -70,94 +78,106 @@ export default function AlertSettingsPage() {
   };
 
   if (!loaded) {
-    return <p className="p-6 text-gray-500">{t("common.loading")}</p>;
+    return (
+      <p className="text-muted flex items-center justify-center gap-2 py-24 text-sm">
+        <span className="spinner" />
+        {t("common.loading")}
+      </p>
+    );
   }
 
+  // 3つの判定時間（入力欄の並び）
+  const rows: {
+    icon: IconDefinition;
+    label: string;
+    help?: string;
+    value: string;
+    onChange: (value: string) => void;
+    unit: string;
+  }[] = [
+    {
+      icon: faClockRotateLeft,
+      label: t("alertSettings.returnOverdue"),
+      value: returnHours,
+      onChange: setReturnHours,
+      unit: t("alertSettings.unitHours"),
+    },
+    {
+      icon: faDoorOpen,
+      label: t("alertSettings.drawerOpen"),
+      value: drawerMinutes,
+      onChange: setDrawerMinutes,
+      unit: t("alertSettings.unitMinutes"),
+    },
+    {
+      icon: faWifi,
+      label: t("alertSettings.sensorOffline"),
+      help: t("alertSettings.sensorOfflineHelp"),
+      value: sensorMinutes,
+      onChange: setSensorMinutes,
+      unit: t("alertSettings.unitMinutes"),
+    },
+  ];
+
   return (
-    <main className="mx-auto max-w-xl p-6">
-      <div className="mb-2 flex items-center justify-between">
-        <h1 className="text-3xl font-bold">{t("alertSettings.title")}</h1>
-        <Link href="/admin/alerts" className="text-sm text-blue-700 underline">
-          {t("alertSettings.back")}
-        </Link>
-      </div>
+    <main className="container-app max-w-3xl py-8">
+      <Link
+        href="/admin/alerts"
+        className="text-muted hover:text-foreground inline-flex items-center gap-2 text-sm"
+      >
+        <FontAwesomeIcon icon={faArrowLeft} />
+        {t("alertSettings.back")}
+      </Link>
 
-      <p className="mb-6 text-sm text-gray-500">
-        {t("alertSettings.description")}
-      </p>
+      <h1 className="page-title mt-4">{t("alertSettings.title")}</h1>
+      <p className="page-desc">{t("alertSettings.description")}</p>
 
-      <div className="space-y-6 rounded-lg border bg-white p-5 shadow">
-        <div>
-          <label className="mb-1 block text-sm font-bold">
-            {t("alertSettings.returnOverdue")}
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              type="number"
-              min="0.5"
-              step="0.5"
-              value={returnHours}
-              onChange={(e) => setReturnHours(e.target.value)}
-              className="w-28 rounded border p-2"
-            />
-            <span className="text-sm text-gray-600">
-              {t("alertSettings.unitHours")}
-            </span>
+      <section className="panel mt-6">
+        {rows.map((row) => (
+          <div
+            key={row.label}
+            className="panel-row flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+          >
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="icon-tile icon-tile-neutral">
+                <FontAwesomeIcon icon={row.icon} />
+              </span>
+              <div className="min-w-0">
+                <p className="font-bold">{row.label}</p>
+                {row.help && (
+                  <p className="text-muted mt-0.5 text-xs">{row.help}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-none items-center gap-2 pl-14 sm:pl-0">
+              <input
+                type="number"
+                min="0.5"
+                step="0.5"
+                value={row.value}
+                onChange={(e) => row.onChange(e.target.value)}
+                className="input input-sm w-24 text-right"
+                aria-label={row.label}
+              />
+              <span className="text-muted w-10 text-sm">{row.unit}</span>
+            </div>
           </div>
+        ))}
+
+        <div className="panel-body flex flex-wrap items-center gap-3 border-t border-[var(--line)]">
+          <button
+            onClick={handleSave}
+            disabled={saving}
+            className="btn btn-primary"
+          >
+            {saving && <span className="spinner" />}
+            {t("alertSettings.save")}
+          </button>
+          {error && <p className="banner banner-error flex-1">{error}</p>}
+          {message && <p className="banner banner-ok flex-1">{message}</p>}
         </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-bold">
-            {t("alertSettings.drawerOpen")}
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              type="number"
-              min="0.5"
-              step="0.5"
-              value={drawerMinutes}
-              onChange={(e) => setDrawerMinutes(e.target.value)}
-              className="w-28 rounded border p-2"
-            />
-            <span className="text-sm text-gray-600">
-              {t("alertSettings.unitMinutes")}
-            </span>
-          </div>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm font-bold">
-            {t("alertSettings.sensorOffline")}
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              type="number"
-              min="0.5"
-              step="0.5"
-              value={sensorMinutes}
-              onChange={(e) => setSensorMinutes(e.target.value)}
-              className="w-28 rounded border p-2"
-            />
-            <span className="text-sm text-gray-600">
-              {t("alertSettings.unitMinutes")}
-            </span>
-          </div>
-          <p className="mt-1 text-xs text-gray-500">
-            {t("alertSettings.sensorOfflineHelp")}
-          </p>
-        </div>
-
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {message && <p className="text-sm text-green-700">{message}</p>}
-
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="rounded bg-blue-700 px-4 py-2 text-sm text-white disabled:opacity-50"
-        >
-          {t("alertSettings.save")}
-        </button>
-      </div>
+      </section>
     </main>
   );
 }

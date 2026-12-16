@@ -588,6 +588,43 @@
     background: var(--brand);
   }
 
+  /* --- タブ（一覧の切り替え。選択中は下に抱月レッドの線） --- */
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+  }
+  .tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.9rem;
+    font-size: 0.875rem;
+    color: var(--muted);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .tab:hover {
+    color: var(--foreground);
+  }
+  .tab-active {
+    color: var(--foreground);
+    font-weight: 700;
+  }
+  .tab-active::after {
+    content: "";
+    position: absolute;
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: -1px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: var(--brand);
+  }
+
   /* --- テーブル --- */
   .table-wrap {
     background: var(--surface);

@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faClipboardList,
   faBars,
+  faBell,
   faClockRotateLeft,
   faCube,
   faGear,
@@ -23,6 +24,7 @@ import { useT } from "@/lib/i18n/client";
  */
 const NAV_ITEMS = [
   { href: "/admin/dashboard", labelKey: "nav.dashboard", icon: faHouse },
+  { href: "/admin/alerts", labelKey: "nav.alerts", icon: faBell },
   { href: "/admin/shelf", labelKey: "nav.shelf", icon: faCube },
   { href: "/admin/tools", labelKey: "nav.tools", icon: faToolbox },
   { href: "/admin/users", labelKey: "nav.users", icon: faUsers },
@@ -31,7 +33,6 @@ const NAV_ITEMS = [
   { href: "/admin/audit-log", labelKey: "nav.auditLog", icon: faClipboardList },
   { href: "/admin/admins", labelKey: "nav.admins", icon: faUserShield },
   { href: "/admin/profile", labelKey: "nav.settings", icon: faGear },
-  { href: "/admin/alerts", labelKey: "nav.alerts", icon: faClipboardList },
 ] as const;
 
 export default function AdminNav() {
